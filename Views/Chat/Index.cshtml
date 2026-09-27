@@ -7,6 +7,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080b" />
     <title>REVO — Oda</title>
     <link rel="icon" type="image/png" href="~/favicon.ico" />
     <script src="~/js/appearance.js" asp-append-version="true"></script>
@@ -50,9 +51,9 @@
                 </button>
             </div>
             <div class="topbar__meta">
-                <div class="status">
+                <div class="status" id="statusPill" data-state="connecting">
                     <span class="status-dot-wrap"><span class="status-dot" id="statusDot"></span></span>
-                    <span id="statusText" role="status">BAĞLANIYOR</span>
+                    <span id="statusText" role="status">Bağlanıyor</span>
                 </div>
                 <div class="count" id="participantCount">1 kişi</div>
                 <span class="connection-latency" id="connectionLatency" title="Ölçülen ses bağlantısı gecikmesi">—</span>
@@ -87,7 +88,7 @@
 
             <div class="room-side" id="roomSide">
                 <section class="panel participants-panel" id="salon">
-                    <div class="lounge-nav"><a class="sidebar-back" href="/Chat/Rooms">← Odalar</a><span>SİZİN ALANINIZ</span><span aria-hidden="true">◉</span></div>
+                    <div class="lounge-nav"><a class="sidebar-back" href="/Chat/Rooms"><span aria-hidden="true">←</span> Odalar</a><span>SİZİN ALANINIZ</span><span class="lounge-nav__live" aria-hidden="true"></span></div>
                     <div class="room-hero"><div class="room-hero__atmosphere" data-ambient-scene="eclipse" aria-hidden="true"></div><div class="room-hero__content"><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h2>Aynı frekansta.</h2><p>Dünyanın sesi dışarıda kalsın.</p></div><span class="room-hero__coordinate" aria-hidden="true">REVO / BİRLİKTE</span></div>
                     <div class="salon__head">
                         <h2 class="panel-title"><span class="section-mark" aria-hidden="true"></span> Ses alanı</h2>
@@ -105,13 +106,13 @@
                     <div class="messages" id="messagesList" role="log" aria-label="Oda mesajları" aria-live="polite" aria-relevant="additions">
                         <div class="chat-empty" id="chatEmpty"><span class="chat-empty__icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M31 25a13 13 0 1 0-23 2l-1 7 8-2a13 13 0 0 0 16-7Z"/><path d="M13 17h13M13 23h8"/></svg></span><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h3>Sohbet burada başlıyor.</h3><p>Bir selam ver, bir fikir paylaş.<br />Gerisi zaten gelir.</p></div>
                     </div>
-                    <button type="button" class="jump-latest" id="jumpLatest">Yeni mesajlar</button>
-                    <div class="typing" id="typingIndicator"></div>
+                    <button type="button" class="jump-latest" id="jumpLatest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>Yeni mesajlar</button>
+                    <div class="typing" id="typingIndicator" aria-live="polite"></div>
                     <form class="message-form" id="messageForm">
                         <span class="composer-hash" aria-hidden="true">#</span><input type="text" id="messageInput" aria-label="Odaya mesaj yaz" placeholder="Sohbete bir şeyler yaz…" autocomplete="off" maxlength="500" />
                         <button type="submit" id="sendButton" aria-label="Mesajı gönder"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m4 4 17 8-17 8 3-8-3-8Z"/><path d="M7 12h14"/></svg><span>Gönder</span></button>
                     </form>
-                    <p class="composer-note"><kbd>Enter</kbd> ile gönder <span>Herkesin sesine yer var.</span></p>
+                    <p class="composer-note"><span><kbd>Enter</kbd> ile gönder</span><span>Herkesin sesine yer var.</span></p>
                 </section>
             </div>
         </main>
@@ -125,42 +126,45 @@
             </div>
 
             <div class="console__cluster" role="toolbar" aria-label="Oda kontrolleri">
-                <button id="muteButton" class="ctrl-btn" type="button" aria-pressed="false" aria-label="Mikrofonu kapat" data-tip="Mikrofon  Ctrl+Shift+M">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <button id="muteButton" class="ctrl-btn ctrl-btn--toggle" type="button" aria-pressed="false" aria-label="Mikrofonu kapat" data-tip="Mikrofon · Ctrl+Shift+M">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path>
                         <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
                         <line x1="12" y1="19" x2="12" y2="23"></line>
                         <line x1="8" y1="23" x2="16" y2="23"></line>
+                        <line class="ctrl-slash" x1="3" y1="2.5" x2="21" y2="21.5" pathLength="1"></line>
                     </svg>
                 <span class="ctrl-label">Mikrofon</span></button>
-                <button id="deafenButton" class="ctrl-btn" type="button" aria-pressed="false" aria-label="Kulaklığı kapat" data-tip="Kulaklık  Ctrl+Shift+D">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <button id="deafenButton" class="ctrl-btn ctrl-btn--toggle" type="button" aria-pressed="false" aria-label="Kulaklığı kapat" data-tip="Kulaklık · Ctrl+Shift+D">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M3 14v-2a9 9 0 0 1 18 0v2"></path>
                         <path d="M21 16v2a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2z"></path>
                         <path d="M3 16v2a2 2 0 0 0 2 2h1v-6H5a2 2 0 0 0-2 2z"></path>
+                        <line class="ctrl-slash" x1="3" y1="2.5" x2="21" y2="21.5" pathLength="1"></line>
                     </svg>
                 <span class="ctrl-label">Kulaklık</span></button>
-                <button id="cameraButton" class="ctrl-btn ctrl-btn--live" type="button" aria-pressed="false" aria-label="Kamerayı aç" data-tip="Kamera  Ctrl+Shift+V">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <span class="console__divider" aria-hidden="true"></span>
+                <button id="cameraButton" class="ctrl-btn ctrl-btn--live" type="button" aria-pressed="false" aria-label="Kamerayı aç" data-tip="Kamera · Ctrl+Shift+V">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M23 7l-7 5 7 5V7z"></path>
-                        <rect x="1" y="5" width="15" height="14"></rect>
+                        <rect x="1" y="5" width="15" height="14" rx="2"></rect>
                     </svg>
                 <span class="ctrl-label">Kamera</span></button>
-                <button id="screenShareButton" class="ctrl-btn ctrl-btn--live" type="button" aria-pressed="false" aria-label="Ekranını paylaş" data-tip="Ekran paylaş">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                        <rect x="2" y="4" width="20" height="13"></rect>
+                <button id="screenShareButton" class="ctrl-btn ctrl-btn--live" type="button" aria-pressed="false" aria-label="Ekranını paylaş" data-tip="Ekranını paylaş">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="4" width="20" height="13" rx="2"></rect>
                         <line x1="8" y1="21" x2="16" y2="21"></line>
                         <line x1="12" y1="17" x2="12" y2="21"></line>
                     </svg>
                 <span class="ctrl-label">Paylaş</span></button>
                 <button id="noiseSuppressionButton" class="ctrl-btn ctrl-btn--live" type="button" aria-pressed="false" aria-label="Gürültü engellemeyi aç" data-tip="Gürültü engelleme">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M2 13h2.5l1.8-5.5 2.4 11 2.6-13 2 7.5h2.2"></path>
                         <path d="M19 3.5 L19.6 5 L21 5.6 L19.6 6.2 L19 7.7 L18.4 6.2 L17 5.6 L18.4 5 Z" fill="currentColor" stroke="none"></path>
                     </svg>
                 <span class="ctrl-label">Gürültü</span></button>
-                <button id="settingsButton" class="ctrl-btn" type="button" aria-label="Ses ve video ayarları" data-tip="Aygıtlar  Ctrl+,">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <button id="settingsButton" class="ctrl-btn" type="button" aria-label="Ses ve video ayarları" data-tip="Ayarlar · Ctrl+,">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <circle cx="12" cy="12" r="3"></circle>
                         <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9c.2.7.8 1.2 1.5 1.2H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path>
                     </svg>
@@ -168,22 +172,31 @@
             </div>
 
             <div class="console__aside">
-                <div class="mode-group" id="micModeRow">
-                    <button type="button" class="mode-pill active" data-mode="always">Ses etkinliği</button>
-                    <button type="button" class="mode-pill" data-mode="ptt">Bas-konuş</button>
-                    <button type="button" class="ptt-key-button" id="pttKeyButton" title="Bas-konuş tuşunu değiştir">Boşluk</button>
+                <div class="mic-mode">
+                    <div class="mode-group" id="micModeRow" data-mode="always" role="group" aria-label="Mikrofon modu">
+                        <span class="mode-thumb" aria-hidden="true"></span>
+                        <button type="button" class="mode-pill active" data-mode="always" aria-pressed="true">Ses etkinliği</button>
+                        <button type="button" class="mode-pill" data-mode="ptt" aria-pressed="false">Bas-konuş</button>
+                    </div>
+                    <div class="mic-mode__meta">
+                        <span class="tx-indicator" id="txIndicator"></span>
+                        <button type="button" class="ptt-key-button" id="pttKeyButton" title="Bas-konuş tuşunu değiştir">Boşluk</button>
+                    </div>
                 </div>
-                <span class="tx-indicator" id="txIndicator"></span>
-                <button id="leaveButton" class="leave-button" type="button" aria-label="Odadan ayrıl">Ayrıl ↗</button>
+                <button id="leaveButton" class="leave-button" type="button" aria-label="Odadan ayrıl">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.1 14.4c4.9-4.6 12.9-4.6 17.8 0 .5.5.5 1.2.1 1.7l-1.6 1.9a1.1 1.1 0 0 1-1.5.2l-2.2-1.5a1.1 1.1 0 0 1-.5-.9v-2a11.6 11.6 0 0 0-6.4 0v2a1.1 1.1 0 0 1-.5.9L6.1 18.2a1.1 1.1 0 0 1-1.5-.2L3 16.1a1.2 1.2 0 0 1 .1-1.7Z"/></svg>
+                    <span>Ayrıl</span>
+                </button>
             </div>
         </footer>
     </div>
 
     <div class="overlay" id="settingsOverlay" hidden>
         <div class="sheet sheet--wide settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-            <div class="settings-header"><div class="sheet__head"><div><span class="eyebrow">TAM SANA GÖRE</span><h2 id="settingsTitle">Ayarlar</h2></div><button type="button" class="icon-btn" id="settingsClose" aria-label="Ayarları kapat">×</button></div>
+            <div class="settings-header"><div class="sheet__head"><div><span class="eyebrow">TAM SANA GÖRE</span><h2 id="settingsTitle">Ayarlar</h2></div><button type="button" class="icon-btn" id="settingsClose" aria-label="Ayarları kapat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
             <p class="settings-intro">Sesini, görüntünü ve alanını kendine göre ayarla.</p>
             <div class="settings-tabs" role="tablist" aria-label="Ayar kategorileri">
+                <span class="settings-tabs__thumb" aria-hidden="true"></span>
                 <button type="button" class="settings-tab active" id="tabAudio" role="tab" aria-selected="true" aria-controls="settingsAudio" data-settings-tab="audio">Ses</button>
                 <button type="button" class="settings-tab" id="tabVideo" role="tab" aria-selected="false" aria-controls="settingsVideo" data-settings-tab="video" tabindex="-1">Görüntü</button>
                 <button type="button" class="settings-tab" id="tabAppearance" role="tab" aria-selected="false" aria-controls="settingsAppearance" data-settings-tab="appearance" tabindex="-1">Görünüm</button>
@@ -191,30 +204,39 @@
             </div>
             </div><div class="settings-body">
             <section id="settingsAudio" role="tabpanel" aria-labelledby="tabAudio" data-settings-panel="audio">
-                <div class="sheet-section">
-                    <h3 class="sheet-kicker">Mikrofon</h3>
-                    <label class="field"><span>Giriş aygıtı</span><select id="micSelect" aria-describedby="micTestStatus"></select></label>
-                    <label class="field"><span>Mikrofon seviyesi <output id="inputGainValue" for="inputGain">100%</output></span><input type="range" id="inputGain" min="0" max="200" step="1" value="100" /></label>
-                    <div class="meter-label"><span>Giriş seviyesi</span><span>Konuşarak kontrol et</span></div>
-                    <div class="mic-meter" aria-hidden="true"><span id="settingsMicMeter"></span></div>
-                    <div class="test-row"><button type="button" class="btn btn--ghost" id="micTestButton" aria-pressed="false">Mikrofonu test et</button><p class="hint" id="micTestStatus" role="status">Kendi sesini dinlemek için kulaklık kullan.</p></div>
+                <div class="settings-column">
+                    <div class="sheet-section sheet-section--mic">
+                        <h3 class="sheet-kicker">Mikrofon</h3>
+                        <label class="field"><span>Giriş aygıtı</span><select id="micSelect" aria-describedby="micTestStatus"></select></label>
+                        <label class="field"><span>Mikrofon seviyesi <output id="inputGainValue" for="inputGain">100%</output></span><input type="range" id="inputGain" min="0" max="200" step="1" value="100" /></label>
+                        <div class="meter-label"><span>Giriş seviyesi</span><span id="micMeterHint">Konuşarak kontrol et</span></div>
+                        <div class="mic-meter" aria-hidden="true"><span id="settingsMicMeter"></span><i class="mic-meter__threshold"></i></div>
+                        <div class="test-row"><button type="button" class="btn btn--ghost" id="micTestButton" aria-pressed="false">Mikrofonu test et</button><p class="hint" id="micTestStatus" role="status">Kendi sesini dinlemek için kulaklık kullan.</p></div>
+                    </div>
+                    <div class="sheet-section sheet-section--output">
+                        <h3 class="sheet-kicker">Kulaklık ve hoparlör</h3>
+                        <label class="field"><span>Çıkış aygıtı</span><select id="speakerSelect"></select></label>
+                        <label class="field"><span>Çıkış seviyesi <output id="masterVolumeValue" for="masterVolume">100%</output></span><input type="range" id="masterVolume" min="0" max="100" step="1" value="100" /></label>
+                        <div class="test-row"><button type="button" class="btn btn--ghost" id="testSpeakerBtn">Test sesini çal</button><p class="hint" id="audioDeviceStatus" role="status">Seçili çıkıştan kısa bir akor çalar.</p></div>
+                        <label class="check setting-toggle"><span><strong>Arayüz sesleri</strong><small>Katılma, ayrılma ve mikrofon durumu için yumuşak bildirim sesleri.</small></span><input type="checkbox" id="soundFxCheck" checked /></label>
+                    </div>
                 </div>
-                <div class="sheet-section">
-                    <h3 class="sheet-kicker">Ses işleme</h3>
-                    <label class="check setting-toggle"><span><strong>Gürültü engelleme</strong><small>Klavye, fan ve ortam seslerini azaltır.</small></span><input type="checkbox" id="noiseSuppressCheck" /></label>
-                    <p class="processing-status" id="audioProcessingStatus" role="status">Ses motoru hazırlanıyor…</p>
-                    <p class="hint" id="noiseSuppressHint">Konuşmanın netliğini mikrofon testiyle kontrol edebilirsin.</p>
-                    <label class="check setting-toggle"><span><strong>Yankı iptali</strong><small id="echoCancelHint">Hoparlöründen gelen sesin mikrofona geri dönmesini azaltır.</small></span><input type="checkbox" id="echoCancelCheck" checked /></label>
-                    <label class="check setting-toggle"><span><strong>Otomatik ses dengesi</strong><small>Farklı konuşma seviyelerini dengeler.</small></span><input type="checkbox" id="autoGainCheck" checked /></label>
-                    <label class="field"><span>Ses etkinliği eşiği <output id="vadThresholdValue" for="vadThreshold">6%</output></span><input type="range" id="vadThreshold" min="0" max="40" step="1" value="6" /></label>
-                    <p class="hint">Düşük eşik, hafif sesleri de iletir. Kelimelerin başlangıcı kesiliyorsa eşiği azalt.</p>
-                </div>
-                <div class="sheet-section">
-                    <h3 class="sheet-kicker">Kulaklık ve hoparlör</h3>
-                    <label class="field"><span>Çıkış aygıtı</span><select id="speakerSelect"></select></label>
-                    <label class="field"><span>Çıkış seviyesi <output id="masterVolumeValue" for="masterVolume">100%</output></span><input type="range" id="masterVolume" min="0" max="100" step="1" value="100" /></label>
-                    <button type="button" class="btn btn--ghost" id="testSpeakerBtn">Test sesini çal</button>
-                    <label class="check setting-toggle"><span><strong>Katılma ve ayrılma sesleri</strong><small>Odana biri geldiğinde veya ayrıldığında haberin olsun.</small></span><input type="checkbox" id="soundFxCheck" checked /></label>
+                <div class="settings-column">
+                    <div class="sheet-section sheet-section--processing">
+                        <h3 class="sheet-kicker">Ses işleme</h3>
+                        <label class="check setting-toggle"><span><strong>Gürültü engelleme</strong><small>Klavye, fan ve ortam seslerini azaltır.</small></span><input type="checkbox" id="noiseSuppressCheck" /></label>
+                        <p class="processing-status" id="audioProcessingStatus" role="status">Ses motoru hazırlanıyor…</p>
+                        <p class="hint" id="noiseSuppressHint">Konuşmanın netliğini mikrofon testiyle kontrol edebilirsin.</p>
+                        <label class="check setting-toggle"><span><strong>Yankı iptali</strong><small id="echoCancelHint">Hoparlöründen gelen sesin mikrofona geri dönmesini azaltır.</small></span><input type="checkbox" id="echoCancelCheck" checked /></label>
+                        <label class="check setting-toggle"><span><strong>Otomatik ses dengesi</strong><small>Farklı konuşma seviyelerini dengeler.</small></span><input type="checkbox" id="autoGainCheck" checked /></label>
+                        <label class="field"><span>Ses etkinliği eşiği <output id="vadThresholdValue" for="vadThreshold">6%</output></span><input type="range" id="vadThreshold" min="0" max="40" step="1" value="6" /></label>
+                        <p class="hint">Çizgi, sesinin iletilmeye başladığı seviyeyi gösterir. Gürültü engelleme açıkken yalnızca konuşma sayılan sesler iletilir; kelimelerin başı kesiliyorsa eşiği azalt.</p>
+                    </div>
+                    <div class="sheet-section sheet-section--transmission">
+                        <h3 class="sheet-kicker">İletim kalitesi</h3>
+                        <label class="field"><span>Ses kalitesi</span><select id="audioQualitySelect"><option value="48000">Standart · 48 kbps</option><option value="64000" selected>Yüksek · 64 kbps</option><option value="128000">Stüdyo · 128 kbps</option></select></label>
+                        <p class="hint">Stüdyo kalitesi müzik ve şarkı için ayrıntıyı korur, daha fazla veri kullanır. Destekleyen bağlantılarda her ses paketi bir öncekinin yedeğini de taşır; kaybolan paketler kesinti olmadan yeniden kurulur.</p>
+                    </div>
                 </div>
             </section>
             <section id="settingsVideo" role="tabpanel" aria-labelledby="tabVideo" data-settings-panel="video" hidden>
@@ -223,7 +245,7 @@
                     <label class="field"><span>Kamera aygıtı</span><select id="camSelect"></select></label>
                     <label class="field"><span>Görüntü kalitesi</span><select id="cameraQualitySelect"><option value="360">360p · Daha az veri</option><option value="720" selected>720p · Dengeli</option><option value="1080">1080p · Daha fazla ayrıntı</option></select></label>
                     <p class="hint">Ulaşılabilen kalite kamerana ve bağlantına göre değişir.</p>
-                    <div class="settings-preview-wrap" id="settingsPreviewWrap"><video id="settingsCamPreview" class="settings-preview" autoplay playsinline muted></video><span class="settings-preview-ph">Kamera önizlemen burada görünecek.</span></div>
+                    <div class="settings-preview-wrap" id="settingsPreviewWrap"><video id="settingsCamPreview" class="settings-preview" autoplay playsinline muted></video><span class="settings-preview-ph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>Kamera önizlemen burada görünecek.</span></div>
                     <button type="button" class="btn btn--ghost" id="cameraPreviewButton" aria-pressed="false">Önizlemeyi aç</button>
                     <p class="hint">Önizleme yalnızca sana görünür. Odaya görüntü göndermek için kamera düğmesini kullan.</p>
                 </div>
@@ -233,10 +255,10 @@
                     <h3 class="sheet-kicker">Kendi alanın</h3>
                     <label class="field"><span>Görünüm</span><select id="themeSelect"><option value="midnight">Gece · Yumuşak koyu</option><option value="dark">Kömür · Daha yüksek kontrast</option></select></label>
                     <fieldset class="wallpaper-options"><legend>Duvar kâğıdı</legend><label class="wallpaper-choice"><input type="radio" name="wallpaper" value="eclipse" checked /><span class="wallpaper-swatch wallpaper-swatch--eclipse"></span><strong>Eclipse</strong><small>Sinematik</small></label><label class="wallpaper-choice"><input type="radio" name="wallpaper" value="silk" /><span class="wallpaper-swatch wallpaper-swatch--silk"></span><strong>İpek</strong><small>Akışkan ışık</small></label><label class="wallpaper-choice"><input type="radio" name="wallpaper" value="plain" /><span class="wallpaper-swatch wallpaper-swatch--plain"></span><strong>Sade</strong><small>Yalnızca sohbet</small></label></fieldset>
-                    <label class="check setting-toggle"><span><strong>Hareketli duvar kâğıdı</strong><small>Arka planda yavaşça akan ışık ve atmosfer.</small></span><input type="checkbox" id="wallpaperMotionCheck" checked /></label>
+                    <label class="check setting-toggle"><span><strong>Hareketli duvar kâğıdı</strong><small>Arka planda yavaşça akan ışık; odada konuşuldukça hafifçe parlar.</small></span><input type="checkbox" id="wallpaperMotionCheck" checked /></label>
                     <label class="field"><span>Mesaj boyutu <output id="chatFontSizeValue" for="chatFontSize">14 px</output></span><input type="range" id="chatFontSize" min="12" max="18" step="1" value="14" /></label>
                     <label class="check setting-toggle"><span><strong>Kompakt sohbet</strong><small>Mesajlar arasında daha az boşluk göster.</small></span><input type="checkbox" id="compactChatCheck" /></label>
-                    <label class="check setting-toggle"><span><strong>Hareketi azalt</strong><small>Duvar kâğıdını ve arayüz geçişlerini durdur.</small></span><input type="checkbox" id="reduceMotionCheck" /></label>
+                    <label class="check setting-toggle"><span><strong>Hareketi azalt</strong><small>Duvar kâğıdını, konuşma halkalarını ve arayüz geçişlerini durdur.</small></span><input type="checkbox" id="reduceMotionCheck" /></label>
                     <div class="appearance-preview"><span class="preview-avatar">R</span><div><strong>revo <small>şimdi</small></strong><p>Burası tam sana göre.</p></div></div>
                     <p class="hint">Tercihlerin bu cihazda otomatik kaydedilir.</p>
                 </div>
@@ -252,23 +274,28 @@
     </div>
 
     <div class="overlay" id="confirmOverlay" hidden>
-        <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
-            <span class="chip">[ Onay ]</span>
+        <div class="sheet sheet--confirm" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+            <span class="chip">ONAY</span>
             <h2 id="confirmTitle">Emin misin?</h2>
             <p class="hint" id="confirmText"></p>
-            <button type="button" class="btn btn--danger" id="confirmOk">Onayla</button>
-            <button type="button" class="btn btn--ghost" id="confirmCancel">Vazgeç</button>
+            <div class="sheet__actions">
+                <button type="button" class="btn btn--ghost" id="confirmCancel">Vazgeç</button>
+                <button type="button" class="btn btn--danger" id="confirmOk">Onayla</button>
+            </div>
         </div>
     </div>
 
     <div class="user-menu" id="userMenu" role="dialog" aria-labelledby="userMenuName" hidden>
-        <div class="user-menu__name" id="userMenuName"></div>
-        <label class="field">
-            <span>Ses</span>
+        <div class="user-menu__head">
+            <span class="user-menu__avatar" id="userMenuAvatar" aria-hidden="true"></span>
+            <div><div class="user-menu__name" id="userMenuName"></div><span class="user-menu__hint">Yalnızca senin duyduğun ses</span></div>
+        </div>
+        <label class="field user-menu__volume">
+            <span>Ses düzeyi <output id="userMenuVolumeValue" for="userMenuVolume">100%</output></span>
             <input type="range" id="userMenuVolume" min="0" max="100" step="5" />
         </label>
-        <button type="button" id="userMenuMute">Sessize al</button>
-        <button type="button" class="danger" id="userMenuKick" hidden>Odadan at</button>
+        <button type="button" id="userMenuMute" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m11 5-6 5H2v4h3l6 5V5Z"/><path d="m16 9 5 6m0-6-5 6"/></svg><span>Sessize al</span></button>
+        <button type="button" class="danger" id="userMenuKick" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5m0-5-5 5"/></svg><span>Odadan at</span></button>
     </div>
 
     <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>

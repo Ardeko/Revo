@@ -44,6 +44,7 @@
     wallpaperMotion.addEventListener('change', () => appearance.set({ animate: wallpaperMotion.checked }));
     const tabs = [...document.querySelectorAll('[data-settings-tab]')];
     const panels = [...document.querySelectorAll('[data-settings-panel]')];
+    const tabList = document.querySelector('.settings-tabs');
     function select(tab, focus) {
         tabs.forEach(item => {
             const active = item === tab;
@@ -51,6 +52,8 @@
             item.setAttribute('aria-selected', String(active));
             item.tabIndex = active ? 0 : -1;
         });
+        // The highlight slides under the chosen tab.
+        tabList?.style.setProperty('--tab-index', String(tabs.indexOf(tab)));
         panels.forEach(panel => { panel.hidden = panel.dataset.settingsPanel !== tab.dataset.settingsTab; });
         document.querySelector('.settings-body').scrollTop = 0;
         if (focus) tab.focus();
@@ -116,9 +119,21 @@
     };
     new MutationObserver(syncMobileState).observe(selfState, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['data-state'] });
     syncMobileState();
+    // Range tracks paint their filled part from --fill. Values set from code do
+    // not fire input events, so the fill is refreshed when a sheet opens too.
+    function syncRange(input) {
+        const min = Number(input.min) || 0;
+        const max = Number(input.max) || 100;
+        const value = Number(input.value);
+        input.style.setProperty('--fill', (max > min ? ((value - min) / (max - min)) * 100 : 0) + '%');
+    }
+    const syncRanges = () => document.querySelectorAll('input[type=range]').forEach(syncRange);
+    document.addEventListener('input', event => { if (event.target.matches?.('input[type=range]')) syncRange(event.target); });
+    syncRanges();
+
     const overlays = ['settingsOverlay', 'confirmOverlay'].map(id => document.getElementById(id));
     const app = document.querySelector('.app');
-    const observer = new MutationObserver(() => { app.inert = overlays.some(overlay => !overlay.hidden); });
+    const observer = new MutationObserver(() => { app.inert = overlays.some(overlay => !overlay.hidden); syncRanges(); });
     overlays.forEach(overlay => observer.observe(overlay, { attributes: true, attributeFilter: ['hidden'] }));
     document.addEventListener('keydown', event => {
         if (event.key !== 'Tab') return;

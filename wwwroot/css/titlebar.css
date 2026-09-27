@@ -77,10 +77,14 @@ html, body {
 }
 
 .revo-titlebar__logo {
-    width: 10px;
-    height: 10px;
+    width: 13px;
+    height: 13px;
     background: #ffffff;
     flex-shrink: 0;
+    /* Düz kare yerine REVO'nun beş çubuklu frekans işareti: sayfadaki
+       wordmark ile aynı çizim, maske olarak. */
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6'/%3E%3C/svg%3E") center / contain no-repeat;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
 .revo-titlebar__title {

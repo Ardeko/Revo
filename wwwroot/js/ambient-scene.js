@@ -18,6 +18,9 @@
     let lastFrame = 0;
     let suspended = false;
     let destroyed = false;
+    // Room voice activity, 0…1. It only shapes frames that are drawn anyway,
+    // so a still or disabled wallpaper never starts moving because of it.
+    let energyTarget = 0;
 
     // Stable composition on every visit, independent of frame rate or device size.
     function seededRandom(seed) {
@@ -54,6 +57,7 @@
             this.height = 0;
             this.visible = !('IntersectionObserver' in window);
             this.time = 0;
+            this.energy = 0;
             this.disposed = false;
             const random = seededRandom(28031 + index * 127);
             this.glints = Array.from({ length: 14 }, () => ({
@@ -127,13 +131,15 @@
             if (!this.isEnabled()) return;
             context.globalCompositeOperation = 'source-over';
 
-            // A single broad pool of light breathes very slowly behind the filaments.
+            // A single broad pool of light breathes very slowly behind the filaments
+            // and warms a little while someone in the room is speaking.
+            const lift = 1 + this.energy * 1.1;
             const centerX = width * (.7 + Math.sin(time * .085) * .05);
             const centerY = height * (.48 + Math.cos(time * .085) * .05);
             const glow = context.createRadialGradient(centerX, centerY, 0,
-                centerX, centerY, Math.max(width * .34, height * .62));
-            glow.addColorStop(0, 'rgba(180, 197, 218, .085)');
-            glow.addColorStop(.42, 'rgba(118, 146, 175, .025)');
+                centerX, centerY, Math.max(width * .34, height * .62) * (1 + this.energy * .12));
+            glow.addColorStop(0, `rgba(180, 197, 218, ${(.085 * lift).toFixed(4)})`);
+            glow.addColorStop(.42, `rgba(118, 146, 175, ${(.025 * lift).toFixed(4)})`);
             glow.addColorStop(1, 'rgba(110, 135, 165, 0)');
             context.fillStyle = glow;
             context.fillRect(0, 0, width, height);
@@ -163,7 +169,7 @@
             const light = context.createLinearGradient(width * .25, 0, width, height * .8);
             light.addColorStop(0, 'rgba(163, 186, 210, 0)');
             light.addColorStop(.3, 'rgba(167, 191, 217, .09)');
-            light.addColorStop(.61, 'rgba(236, 241, 248, .42)');
+            light.addColorStop(.61, `rgba(236, 241, 248, ${(.42 + this.energy * .22).toFixed(3)})`);
             light.addColorStop(.77, 'rgba(165, 189, 214, .11)');
             light.addColorStop(1, 'rgba(165, 189, 214, 0)');
             context.strokeStyle = light;
@@ -218,10 +224,10 @@
             // A soft highlight travels through the lower ring over roughly a minute.
             // Its broad tail gives the image movement without turning it into a spinner.
             const highlight = .16 + (Math.sin(time * .1 - .8) + 1) * 1.24;
-            context.lineWidth = 1.4;
+            context.lineWidth = 1.4 + this.energy * .8;
             context.strokeStyle = 'rgb(229, 240, 250)';
             for (let tail = 0; tail < 7; tail++) {
-                context.globalAlpha = .18 * (1 - tail / 7);
+                context.globalAlpha = (.18 + this.energy * .2) * (1 - tail / 7);
                 context.beginPath();
                 context.ellipse(0, 0, radiusX, radiusY, 0,
                     highlight - tail * .07, highlight + .055 - tail * .07);
@@ -259,6 +265,9 @@
                     scenes.delete(host);
                 } else if (canAnimate(scene)) {
                     scene.time += step;
+                    // Quick to brighten with a voice, slow to settle after it.
+                    const rate = energyTarget > scene.energy ? 5 : 1.4;
+                    scene.energy += (energyTarget - scene.energy) * Math.min(1, step * rate);
                     scene.draw();
                 }
             }
@@ -316,7 +325,11 @@
         scenes.clear();
     }
 
-    window.RevoAmbientScene = Object.freeze({ refresh, destroy });
+    function setEnergy(value) {
+        energyTarget = Math.max(0, Math.min(1, Number(value) || 0));
+    }
+
+    window.RevoAmbientScene = Object.freeze({ refresh, destroy, setEnergy });
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', refresh, {
             once: true, signal: lifecycle.signal

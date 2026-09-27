@@ -1,4 +1,4 @@
-/* Capture -> high-pass -> RNNoise -> user gain -> protected voice gate -> WebRTC. */
+/* Capture -> high-pass -> RNNoise -> user gain -> speech-aware voice gate -> WebRTC. */
 export function finiteNumber(value, fallback, min, max) {
     const number = Number(value);
     return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback;
@@ -111,7 +111,7 @@ export async function createAudioPipeline(rawStream, options = {}) {
             try {
                 await ctx.audioWorklet.addModule("/js/audio/voice-gate.js");
                 gate = new AudioWorkletNode(ctx, "revo-voice-gate", { outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
-                gate.port.onmessage = ({ data }) => { if (!closed && data?.type === "level") onLevel(data.level, data.open); };
+                gate.port.onmessage = ({ data }) => { if (!closed && data?.type === "level") onLevel(data.level, data.open, data.voice); };
                 nodes.push(gate);
             } catch (error) { console.warn("Ses etkinliği işleme kullanılamıyor:", error); }
 

@@ -6,6 +6,7 @@ function revoFatal(label, detail) {
     if (!box) return;
     var el = document.createElement("div");
     el.className = "message system";
+    el.dataset.kind = "error";
     el.textContent = label + ": " + detail;
     box.classList.add("has-chat");
     box.appendChild(el);
@@ -60,6 +61,7 @@ window.addEventListener("unhandledrejection", function (e) {
         ns: "revo_ns",
         inputGain: "revo_input_gain",
         cameraQuality: "revo_camera_quality",
+        audioQuality: "revo_audio_quality",
     };
 
     function readStore(key, fallback) {
@@ -99,6 +101,13 @@ window.addEventListener("unhandledrejection", function (e) {
     let inputGain = storedNumber(STORE.inputGain, 1, 0, 2);
     let cameraQuality = readStore(STORE.cameraQuality, "720");
     if (!["360", "720", "1080"].includes(cameraQuality)) cameraQuality = "720";
+    // Opus bitrate this client sends. Every client advertises that it can receive
+    // up to MAX_AUDIO_BITRATE, so each sender picks its own quality and a change
+    // applies through setParameters without renegotiating.
+    const AUDIO_BITRATES = [48000, 64000, 128000];
+    const MAX_AUDIO_BITRATE = 128000;
+    let audioBitrate = Number(readStore(STORE.audioQuality, "64000"));
+    if (!AUDIO_BITRATES.includes(audioBitrate)) audioBitrate = 64000;
 
     let localStream = null;
     let rawStream = null;
@@ -114,8 +123,6 @@ window.addEventListener("unhandledrejection", function (e) {
     let micTestRequest = 0;
     let outputQueue = Promise.resolve();
     let outputProbe = null;
-    let outputSelectionChecked = false;
-    const toneOutputs = new Set();
     let settingsActive = false;
     let leaving = false;
     const audioEngine = import("/js/audio/audio-engine.js");
@@ -192,7 +199,17 @@ window.addEventListener("unhandledrejection", function (e) {
     function setStatus(connected) {
         document.getElementById("statusDot").classList.toggle("connected", connected);
         document.getElementById("statusText").textContent = connected ? "Bağlandı" : "Yeniden bağlanıyor";
+        const pill = document.getElementById("statusPill");
+        if (pill) pill.dataset.state = connected ? "connected" : "reconnecting";
         applyLevelToRow("__self__", selfLevel);
+    }
+
+    // The same person keeps the same colour in the grid and in chat, wherever
+    // they sit and whoever leaves.
+    function avatarHue(name) {
+        let hash = 0;
+        for (const char of (name || "").trim().toLocaleLowerCase("tr-TR")) hash = (Math.imul(hash, 31) + char.codePointAt(0)) >>> 0;
+        return String(hash % 6);
     }
 
     function buildAvatar(name, avatarUrl) {
@@ -201,19 +218,14 @@ window.addEventListener("unhandledrejection", function (e) {
             img.className = "avatar";
             img.src = avatarUrl;
             img.alt = "";
+            img.dataset.hue = avatarHue(name);
             return img;
         }
         const el = document.createElement("span");
         el.className = "avatar";
+        el.dataset.hue = avatarHue(name);
         el.textContent = (name || "?").trim().charAt(0).toLocaleUpperCase("tr-TR");
         return el;
-    }
-
-    function wrapAvatar(avatar) {
-        const wrap = document.createElement("span");
-        wrap.className = "avatar-wrap";
-        wrap.appendChild(avatar);
-        return wrap;
     }
 
     document.getElementById("selfChip").prepend(buildAvatar(currentUsername, currentAvatarUrl));
@@ -237,6 +249,7 @@ window.addEventListener("unhandledrejection", function (e) {
 
     const overlayCloseTimers = new WeakMap();
     let toastTimer = 0;
+    let toastHideTimer = 0;
     let settingsFocusReturn = null;
 
     function overlayMotionMs() {
@@ -268,34 +281,44 @@ window.addEventListener("unhandledrejection", function (e) {
         overlayCloseTimers.set(el, setTimeout(hide, wait));
     }
 
-    function showToast(text) {
+    // kind: "info", "success" or "error"; it only changes the accent.
+    function showToast(text, kind = "info") {
         if (!toastEl) return;
-        toastEl.textContent = text;
-        toastEl.hidden = false;
-        requestAnimationFrame(() => toastEl.classList.add("is-on"));
         clearTimeout(toastTimer);
+        clearTimeout(toastHideTimer);
+        const replacing = !toastEl.hidden && toastEl.classList.contains("is-on");
+        toastEl.textContent = text;
+        toastEl.dataset.kind = kind;
+        toastEl.hidden = false;
+        // A replaced message pops again so the change is noticed.
+        if (replacing) { toastEl.classList.remove("is-on"); void toastEl.offsetWidth; }
+        requestAnimationFrame(() => toastEl.classList.add("is-on"));
+        // Long messages stay up long enough to be read.
         toastTimer = setTimeout(() => {
             toastEl.classList.remove("is-on");
-            setTimeout(() => { toastEl.hidden = true; }, overlayMotionMs() ? 280 : 0);
-        }, 1600);
+            toastHideTimer = setTimeout(() => { toastEl.hidden = true; }, overlayMotionMs() ? 320 : 0);
+        }, Math.min(6500, 1900 + text.length * 40));
     }
 
     async function copyInvite(feedbackEl) {
         const inviteUrl = `${window.location.origin}/Chat/Login?roomCode=${encodeURIComponent(currentRoomCode)}`;
         try {
             await navigator.clipboard.writeText(inviteUrl);
-            showToast("Davet kopyalandı");
+            showToast("Davet bağlantısı kopyalandı", "success");
             if (!feedbackEl) return;
             const original = feedbackEl.dataset.copyLabel || feedbackEl.textContent;
+            const control = feedbackEl.closest("button");
             feedbackEl.dataset.copyLabel = original;
-            feedbackEl.textContent = "Kopyalandı";
+            feedbackEl.textContent = "Kopyalandı ✓";
+            control?.classList.add("is-copied");
             clearTimeout(feedbackEl._copyTimer);
             feedbackEl._copyTimer = setTimeout(() => {
                 feedbackEl.textContent = original;
-            }, 1400);
+                control?.classList.remove("is-copied");
+            }, 1600);
         } catch (err) {
             console.error("Kopyalama hatası:", err);
-            showToast("Kopyalanamadı");
+            showToast("Kopyalanamadı. Oda kodunu elle paylaşabilirsin.", "error");
         }
     }
 
@@ -449,63 +472,160 @@ window.addEventListener("unhandledrejection", function (e) {
             ? "Ses çıkışı için izin verilmedi. Site izinlerini kontrol et veya sistem varsayılanını seç."
             : "Ses çıkışı değiştirilemedi. Aygıt bağlantısını kontrol et veya sistem varsayılanını seç.";
         audioDeviceFeedback(message, true);
-        showToast(message);
+        showToast(message, "error");
     }
 
-    async function playTone(kind) {
-        if (leaving || isDeafened || masterVolume === 0) {
-            if (kind === "test") audioDeviceFeedback(isDeafened ? "Kulaklık kapalı. Test için kulaklığı aç." : "Çıkış ses düzeyi %0. Testi duymak için sesi yükselt.");
-            return;
+    // Interface sounds come from one small synthesiser. It plays through a media
+    // element like the voices do, so cues and the speaker test use the selected
+    // output device, including browsers without AudioContext.setSinkId.
+    // Notes are [frequency, start offset in seconds]; rising cues confirm "on".
+    const CUES = {
+        join: { notes: [[659.25, 0], [987.77, 0.085]], level: 0.12, decay: 0.6, brightness: 5200 },
+        leave: { notes: [[783.99, 0], [523.25, 0.09]], level: 0.09, decay: 0.55, brightness: 3200 },
+        mute: { notes: [[415.3, 0]], level: 0.08, decay: 0.18, brightness: 2600, glide: 0.8 },
+        unmute: { notes: [[554.37, 0]], level: 0.08, decay: 0.18, brightness: 3800, glide: 1.2 },
+        deafen: { notes: [[523.25, 0], [349.23, 0.075]], level: 0.08, decay: 0.24, brightness: 2600 },
+        undeafen: { notes: [[349.23, 0], [523.25, 0.075]], level: 0.08, decay: 0.24, brightness: 3800 },
+        test: { notes: [[523.25, 0], [659.25, 0.12], [783.99, 0.24], [1046.5, 0.36]], level: 0.1, decay: 1.1, brightness: 6400 },
+    };
+    // A soft bell: the fundamental, an octave that fades sooner and a faint
+    // inharmonic partial for shimmer. [frequency ratio, level, share of decay]
+    const CUE_PARTIALS = [[1, 1, 1], [2, 0.28, 0.55], [3.98, 0.07, 0.3]];
+    const cuePlayer = { ctx: null, input: null, audio: null, voices: new Set(), idleTimer: 0 };
+
+    function createCueRoom(ctx) {
+        // 0.9 s of decaying noise gives the bells a short, soft room instead of a dry beep.
+        const length = Math.round(ctx.sampleRate * 0.9);
+        const impulse = ctx.createBuffer(2, length, ctx.sampleRate);
+        let seed = 0x5eed;
+        for (let channel = 0; channel < 2; channel++) {
+            const data = impulse.getChannelData(channel);
+            for (let i = 0; i < length; i++) {
+                seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+                data[i] = ((seed / 4294967296) * 2 - 1) * Math.pow(1 - i / length, 3.2);
+            }
         }
+        const room = ctx.createConvolver();
+        room.buffer = impulse;
+        return room;
+    }
+
+    function ensureCuePlayer() {
+        if (cuePlayer.ctx && cuePlayer.ctx.state !== "closed") return cuePlayer;
         const Context = window.AudioContext || window.webkitAudioContext;
         if (!Context) throw new DOMException("Ses testi desteklenmiyor.", "NotSupportedError");
         const ctx = new Context({ latencyHint: "interactive" });
-        const audio = new Audio();
         const destination = ctx.createMediaStreamDestination();
-        const tone = { audio, kind, stop: () => {
-            toneOutputs.delete(tone);
-            audio.pause();
-            audio.srcObject = null;
-            destination.stream.getTracks().forEach(track => track.stop());
-            ctx.close().catch(() => {});
-        } };
-        toneOutputs.add(tone);
+        const input = ctx.createGain();
+        const roomTone = ctx.createBiquadFilter();
+        roomTone.type = "lowpass";
+        roomTone.frequency.value = 3800;
+        const roomLevel = ctx.createGain();
+        roomLevel.gain.value = 0.22;
+        input.connect(destination);
+        input.connect(createCueRoom(ctx)).connect(roomTone).connect(roomLevel).connect(destination);
+        const audio = new Audio();
         audio.srcObject = destination.stream;
-        audio.volume = masterVolume;
-        try {
-            // Use the same media-element route as calls, including browsers where
-            // AudioContext.setSinkId is absent. Never silently test a different device.
-            await applyAudioOutput(audio);
-            if (!toneOutputs.has(tone) || leaving || isDeafened || masterVolume === 0 || (kind === "test" && !settingsActive)) { tone.stop(); return; }
-            if (ctx.state === "suspended") await ctx.resume();
-            await audio.play();
-            if (!toneOutputs.has(tone)) return;
-            const oscillator = ctx.createOscillator();
-            const envelope = ctx.createGain();
-            oscillator.frequency.value = kind === "test" ? 880 : kind === "leave" ? 392 : 660;
-            const duration = kind === "test" ? 0.45 : 0.22;
-            envelope.gain.setValueAtTime(0, ctx.currentTime);
-            envelope.gain.linearRampToValueAtTime(kind === "test" ? 0.07 : 0.05, ctx.currentTime + 0.02);
-            envelope.gain.linearRampToValueAtTime(0, ctx.currentTime + duration - 0.02);
-            oscillator.connect(envelope).connect(destination);
-            oscillator.onended = () => { oscillator.disconnect(); envelope.disconnect(); tone.stop(); };
-            oscillator.start();
-            oscillator.stop(ctx.currentTime + duration);
-            if (kind === "test") audioDeviceFeedback("Test sesi seçili çıkış aygıtında çalınıyor.");
-        } catch (error) { tone.stop(); throw error; }
+        Object.assign(cuePlayer, { ctx, input, audio });
+        return cuePlayer;
+    }
+
+    function scheduleCueIdle() {
+        clearTimeout(cuePlayer.idleTimer);
+        if (cuePlayer.voices.size || !cuePlayer.ctx) return;
+        // Let the room ring out, then park the audio thread until the next cue.
+        cuePlayer.idleTimer = setTimeout(() => {
+            if (!cuePlayer.voices.size && cuePlayer.ctx?.state === "running") cuePlayer.ctx.suspend().catch(() => {});
+        }, 1500);
+    }
+
+    function stopCues(kind) {
+        for (const voice of [...cuePlayer.voices]) if (!kind || voice.kind === kind) voice.stop();
+    }
+
+    function closeCuePlayer() {
+        stopCues();
+        clearTimeout(cuePlayer.idleTimer);
+        if (cuePlayer.audio) { cuePlayer.audio.pause(); cuePlayer.audio.srcObject = null; }
+        cuePlayer.ctx?.close().catch(() => {});
+        cuePlayer.ctx = cuePlayer.input = cuePlayer.audio = null;
+    }
+
+    function scheduleCueVoice(player, kind, cue) {
+        const { ctx } = player;
+        const start = ctx.currentTime + 0.02;
+        const out = ctx.createGain();
+        const tone = ctx.createBiquadFilter();
+        tone.type = "lowpass";
+        tone.frequency.value = cue.brightness;
+        tone.connect(out).connect(player.input);
+        const nodes = [tone, out];
+        let end = start;
+        for (const [frequency, offset] of cue.notes) {
+            const at = start + offset;
+            for (const [ratio, level, share] of CUE_PARTIALS) {
+                const decay = cue.decay * share;
+                const oscillator = ctx.createOscillator();
+                const envelope = ctx.createGain();
+                oscillator.frequency.setValueAtTime(frequency * ratio, at);
+                if (cue.glide) oscillator.frequency.exponentialRampToValueAtTime(frequency * ratio * cue.glide, at + 0.09);
+                envelope.gain.setValueAtTime(0.0001, at);
+                envelope.gain.exponentialRampToValueAtTime(cue.level * level, at + 0.006);
+                envelope.gain.exponentialRampToValueAtTime(0.0001, at + decay);
+                oscillator.connect(envelope).connect(tone);
+                oscillator.start(at);
+                oscillator.stop(at + decay + 0.05);
+                nodes.push(oscillator, envelope);
+                end = Math.max(end, at + decay + 0.05);
+            }
+        }
+        const voice = { kind, stopped: false, timer: 0 };
+        voice.stop = () => {
+            if (voice.stopped) return;
+            voice.stopped = true;
+            clearTimeout(voice.timer);
+            player.voices.delete(voice);
+            if (ctx.state !== "closed") out.gain.setTargetAtTime(0, ctx.currentTime, 0.015);
+            setTimeout(() => nodes.forEach((node) => {
+                try { node.stop?.(); } catch { /* already ended */ }
+                try { node.disconnect(); } catch { /* already detached */ }
+            }), 90);
+            scheduleCueIdle();
+        };
+        voice.timer = setTimeout(voice.stop, (end - ctx.currentTime) * 1000 + 60);
+        player.voices.add(voice);
+    }
+
+    async function playTone(kind) {
+        const cue = CUES[kind];
+        if (!cue) return;
+        if (leaving || (isDeafened && kind !== "deafen") || masterVolume === 0) {
+            if (kind === "test") audioDeviceFeedback(isDeafened ? "Kulaklık kapalı. Test için kulaklığı aç." : "Çıkış ses düzeyi %0. Testi duymak için sesi yükselt.");
+            return;
+        }
+        const player = ensureCuePlayer();
+        clearTimeout(player.idleTimer);
+        player.audio.volume = masterVolume;
+        // Never silently test a different device than the one voices use.
+        await applyAudioOutput(player.audio);
+        if (leaving || !player.ctx || (kind === "test" && !settingsActive)) return;
+        // Without user activation resume() can stay pending; a cue that late would
+        // no longer match what happened, so it is dropped instead.
+        if (player.ctx.state === "suspended") await Promise.race([player.ctx.resume(), new Promise((resolve) => setTimeout(resolve, 300))]);
+        if (!player.ctx || player.ctx.state !== "running") return;
+        if (player.audio.paused) await player.audio.play();
+        scheduleCueVoice(player, kind, cue);
+        if (kind === "test") audioDeviceFeedback("Test sesi seçili çıkış aygıtında çalınıyor.");
     }
 
     function playCue(kind) {
         if (!soundFxEnabled) return;
-        playTone(kind).catch(reportOutputError);
-    }
-
-    function stopTones(testOnly = false) {
-        for (const tone of [...toneOutputs]) if (!testOnly || tone.kind === "test") tone.stop();
+        // Interface sounds are optional: a blocked autoplay must not raise an alarm.
+        playTone(kind).catch((error) => { if (error?.name !== "NotAllowedError") reportOutputError(error); });
     }
 
     async function playTestSound() {
-        stopTones(true);
+        stopCues("test");
         await playTone("test");
     }
 
@@ -529,8 +649,11 @@ window.addEventListener("unhandledrejection", function (e) {
             confirmOverlay.addEventListener("click", onBackdrop);
             const onOk = () => finish(true);
             const onCancel = () => finish(false);
+            const cancel = document.getElementById("confirmCancel");
             document.getElementById("confirmOk").addEventListener("click", onOk);
-            document.getElementById("confirmCancel").addEventListener("click", onCancel);
+            cancel.addEventListener("click", onCancel);
+            // Destructive questions start on "Vazgeç"; a notice starts on its only button.
+            (cancel.hidden ? document.getElementById("confirmOk") : cancel).focus({ preventScroll: true });
         });
     }
 
@@ -559,9 +682,11 @@ window.addEventListener("unhandledrejection", function (e) {
         }
     }
 
-    function appendSystemMessage(text) {
+    // kind: "info", "join", "leave" or "error"; it only chooses the marker.
+    function appendSystemMessage(text, kind = "info") {
         const el = document.createElement("div");
         el.className = "message system";
+        el.dataset.kind = kind;
         el.textContent = text;
         document.getElementById("messagesList").appendChild(el);
         lastChat = { user: null, at: 0 };
@@ -576,28 +701,36 @@ window.addEventListener("unhandledrejection", function (e) {
             || new RegExp("(^|[^\\w])" + escaped + "\\b", "i").test(text);
     }
 
-    function appendChatMessage(user, text, avatarUrl) {
+    // Messages from the same connection within two minutes share one header;
+    // grouped lines show their time on hover.
+    function appendChatMessage(user, text, avatarUrl, sender = {}) {
         const now = Date.now();
-        const grouped = lastChat.user === user && (now - lastChat.at) < 120000;
+        const author = sender.id || user;
+        const grouped = lastChat.user === author && (now - lastChat.at) < 120000;
         const el = document.createElement("div");
-        el.className = "message" + (grouped ? " grouped" : "") + (mentionIn(text) ? " message--mention" : "");
+        el.className = "message" + (grouped ? " grouped" : "") + (sender.self ? " message--self" : "")
+            + (!sender.self && mentionIn(text) ? " message--mention" : "");
+        const when = document.createElement("time");
+        when.className = grouped ? "when when--hover" : "when";
+        when.textContent = clockLabel(new Date());
 
         if (!grouped) {
             el.appendChild(buildAvatar(user, avatarUrl));
+            const meta = document.createElement("div");
+            meta.className = "message__meta";
             const who = document.createElement("span");
             who.className = "who";
             who.textContent = user;
-            el.appendChild(who);
-            const when = document.createElement("span");
-            when.className = "when";
-            when.textContent = clockLabel(new Date());
-            el.appendChild(when);
-            el.appendChild(document.createElement("br"));
-        }
+            meta.append(who, when);
+            el.appendChild(meta);
+        } else el.appendChild(when);
 
-        el.appendChild(document.createTextNode(text));
+        const body = document.createElement("div");
+        body.className = "message__text";
+        body.textContent = text;
+        el.appendChild(body);
         document.getElementById("messagesList").appendChild(el);
-        lastChat = { user, at: now };
+        lastChat = { user: author, at: now };
         markChatHasContent();
         scrollMessagesIfPinned();
     }
@@ -614,13 +747,17 @@ window.addEventListener("unhandledrejection", function (e) {
             if (p) names.push(p.username);
         }
         const el = document.getElementById("typingIndicator");
-        if (!names.length) {
-            el.textContent = "";
-            return;
+        let label = el.querySelector(".typing__text");
+        if (!label) {
+            el.innerHTML = '<span class="typing__dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="typing__text"></span>';
+            label = el.querySelector(".typing__text");
         }
-        el.textContent = names.length === 1
-            ? names[0] + " yazıyor…"
-            : names.slice(0, 2).join(", ") + " yazıyor…";
+        el.classList.toggle("is-active", names.length > 0);
+        const who = names.length === 1 ? names[0]
+            : names.length === 2 ? `${names[0]} ve ${names[1]}`
+            : `${names[0]}, ${names[1]} ve ${names.length - 2} kişi daha`;
+        const text = names.length ? who + " yazıyor" : "";
+        if (label.textContent !== text) label.textContent = text;
     }
 
     function getOrCreateParticipant(connectionId, name, avatarUrl) {
@@ -675,7 +812,7 @@ window.addEventListener("unhandledrejection", function (e) {
     function outputElements() {
         if (!outputProbe) outputProbe = new Audio();
         return [...new Set([outputProbe, ...[...participants.values()].map(p => p.audioEl), micTestAudio,
-            ...[...toneOutputs].map(tone => tone.audio)].filter(Boolean))];
+            cuePlayer.audio].filter(Boolean))];
     }
 
     function applyAudioOutput(el) {
@@ -729,7 +866,9 @@ window.addEventListener("unhandledrejection", function (e) {
     function refreshMediaLayout() {
         const hasScreen = !!stageEl.dataset.ownerConnectionId;
         const hasCams = videoGalleryEl.childElementCount > 0;
+        const mediaChanged = roomLayout.classList.contains("is-media") !== (hasScreen || hasCams);
         roomLayout.classList.toggle("is-media", hasScreen || hasCams);
+        if (mediaChanged) fitParticipantGrid();
         roomLayout.classList.toggle("is-sharing", hasScreen);
         roomLayout.classList.toggle("has-cameras", hasCams);
         document.body.classList.toggle("is-sharing", hasScreen);
@@ -759,6 +898,10 @@ window.addEventListener("unhandledrejection", function (e) {
             tile.appendChild(video);
             tile.appendChild(label);
             videoGalleryEl.appendChild(tile);
+            if (!motionReduced()) {
+                tile.animate([{ opacity: 0, transform: "scale(.94)" }, { opacity: 1, transform: "none" }],
+                    { duration: 420, easing: "cubic-bezier(.22, 1, .36, 1)" });
+            }
         }
         const video = tile.querySelector("video");
         if (video.srcObject !== stream) video.srcObject = stream;
@@ -882,41 +1025,32 @@ window.addEventListener("unhandledrejection", function (e) {
         return active;
     }
 
-    function buildParticipantRow(connectionId, name, avatarUrl, isYou, state) {
+    // Cards are kept per connection and updated in place, so they can animate in,
+    // out and between grid slots instead of being rebuilt on every state change.
+    const participantList = document.getElementById("participantList");
+    const participantRows = new Map();
+    const compactRoomQuery = window.matchMedia("(max-width: 640px)");
+    const cardMotion = new WeakMap();
+    let inviteSlotEl = null;
+
+    function motionReduced() {
+        return document.documentElement.classList.contains("reduce-motion")
+            || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    }
+
+    function createParticipantRow(connectionId, isYou) {
         const li = document.createElement("li");
-        li.className = "participant" + (isYou ? " you" : "") + (state.muted ? " muted" : "");
+        li.className = "voice-card participant" + (isYou ? " you" : "");
         li.dataset.connectionId = connectionId;
-
-        if (isYou && isModerator) {
-            const chip = document.createElement("span");
-            chip.className = "mod-chip";
-            chip.textContent = "Kurucu";
-            li.appendChild(chip);
+        for (const className of ["avatar-wrap", "name", "participant-status", "state-icons"]) {
+            const part = document.createElement("span");
+            part.className = className;
+            li.appendChild(part);
         }
-
-        li.appendChild(wrapAvatar(buildAvatar(name, avatarUrl)));
-
-        const nameEl = document.createElement("span");
-        nameEl.className = "name";
-        nameEl.textContent = name;
-        li.appendChild(nameEl);
-
-        const presence = document.createElement("span");
-        presence.className = "participant-status";
-        li.appendChild(presence);
-        syncParticipantPresence(li, state, isYou, (speakingUntil.get(connectionId) || 0) > performance.now());
-
-        const icons = document.createElement("span");
-        icons.className = "state-icons";
-        if (state.muted) icons.insertAdjacentHTML("beforeend", ICON.micOff);
-        if (state.deafened) icons.insertAdjacentHTML("beforeend", ICON.deafen);
-        if (state.camera) icons.insertAdjacentHTML("beforeend", ICON.cam);
-        if (state.screen) icons.insertAdjacentHTML("beforeend", ICON.screen);
-        li.appendChild(icons);
-
         const meter = document.createElement("span");
         meter.className = "meter";
-        for (let i = 0; i < 3; i++) {
+        meter.setAttribute("aria-hidden", "true");
+        for (let i = 0; i < 5; i++) {
             const bar = document.createElement("span");
             bar.className = "bar";
             meter.appendChild(bar);
@@ -926,7 +1060,6 @@ window.addEventListener("unhandledrejection", function (e) {
         if (!isYou) {
             li.tabIndex = 0;
             li.setAttribute("role", "button");
-            li.setAttribute("aria-label", `${name} için ses ayarları`);
             li.setAttribute("aria-haspopup", "dialog");
             li.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -937,46 +1070,219 @@ window.addEventListener("unhandledrejection", function (e) {
                 e.preventDefault();
                 e.stopPropagation();
                 const bounds = li.getBoundingClientRect();
-                openUserMenu(connectionId, { clientX: bounds.left, clientY: bounds.bottom });
+                openUserMenu(connectionId, { clientX: bounds.left + bounds.width / 2, clientY: bounds.bottom });
                 document.getElementById("userMenuVolume").focus();
             });
         }
-
         return li;
     }
 
-    function renderParticipantList() {
-        const list = document.getElementById("participantList");
-        const focusedPeer = list.contains(document.activeElement) ? document.activeElement.dataset.connectionId : null;
-        list.innerHTML = "";
-        list.appendChild(buildParticipantRow("__self__", currentUsername, currentAvatarUrl, true, {
+    function updateParticipantRow(li, connectionId, name, avatarUrl, isYou, state) {
+        if (li.classList.contains("muted") !== !!state.muted) li.classList.toggle("muted", !!state.muted);
+        let chip = li.querySelector(".mod-chip");
+        if (isYou && isModerator && !chip) {
+            chip = document.createElement("span");
+            chip.className = "mod-chip";
+            chip.textContent = "Kurucu";
+            li.prepend(chip);
+        } else if (!(isYou && isModerator) && chip) chip.remove();
+
+        const identity = name + "\n" + (avatarUrl || "");
+        if (li._identity !== identity) {
+            li._identity = identity;
+            li.dataset.hue = avatarHue(name);
+            li.querySelector(".avatar-wrap").replaceChildren(buildAvatar(name, avatarUrl));
+            li.querySelector(".name").textContent = name;
+            if (!isYou) li.setAttribute("aria-label", `${name} için ses ayarları`);
+        }
+
+        const icons = [state.muted && ICON.micOff, state.deafened && ICON.deafen, state.camera && ICON.cam, state.screen && ICON.screen].filter(Boolean).join("");
+        if (li._icons !== icons) {
+            li._icons = icons;
+            li.querySelector(".state-icons").innerHTML = icons;
+        }
+        syncParticipantPresence(li, state, isYou, (speakingUntil.get(connectionId) || 0) > performance.now());
+    }
+
+    function participantEntries() {
+        const entries = [["__self__", currentUsername, currentAvatarUrl, true, {
             muted: isMuted,
             deafened: isDeafened,
             camera: isCameraOn,
             screen: isScreenSharing,
             status: connection.state === signalR.HubConnectionState.Connected ? "connected" : "pending",
-        }));
-
+        }]];
         for (const [connectionId, p] of participants.entries()) {
-            const status = p.pc ? p.pc.connectionState : "pending";
-            list.appendChild(buildParticipantRow(connectionId, p.username, p.avatarUrl, false, {
+            entries.push([connectionId, p.username, p.avatarUrl, false, {
                 muted: p.muted,
                 deafened: p.deafened,
                 camera: p.camera,
                 screen: p.screen,
-                status,
-            }));
+                status: p.pc ? p.pc.connectionState : "pending",
+            }]);
+        }
+        return entries;
+    }
+
+    function ensureInviteSlot() {
+        if (inviteSlotEl) return inviteSlotEl;
+        inviteSlotEl = document.createElement("li");
+        inviteSlotEl.className = "voice-card invite-slot";
+        inviteSlotEl.innerHTML = '<button type="button" aria-label="Oda davetini kopyala"><span class="invite-slot__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="invite-slot__label">Bir yer de onlar için.</span><span class="invite-slot__action">Arkadaşını davet et ↗</span></button>';
+        inviteSlotEl.querySelector("button").addEventListener("click", () => copyInvite(inviteSlotEl.querySelector(".invite-slot__action")));
+        return inviteSlotEl;
+    }
+
+    function liveCards() {
+        return [...participantList.children].filter((el) => !el.classList.contains("is-leaving"));
+    }
+
+    function captureCardRects() {
+        const rects = new Map();
+        for (const el of liveCards()) rects.set(el, el.getBoundingClientRect());
+        return rects;
+    }
+
+    function animateCard(el, keyframes, options) {
+        cardMotion.get(el)?.cancel();
+        const animation = el.animate(keyframes, options);
+        cardMotion.set(el, animation);
+        return animation;
+    }
+
+    // FLIP: cards start where they were and glide to their new slot and size.
+    function playCardFlip(before) {
+        for (const [el, first] of before) {
+            if (!el.isConnected || el.classList.contains("is-leaving")) continue;
+            const last = el.getBoundingClientRect();
+            if (!last.width || !last.height) continue;
+            const dx = first.left - last.left, dy = first.top - last.top;
+            const sx = first.width / last.width, sy = first.height / last.height;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1 && Math.abs(sx - 1) < 0.01 && Math.abs(sy - 1) < 0.01) continue;
+            animateCard(el, [
+                { transformOrigin: "0 0", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+                { transformOrigin: "0 0", transform: "none" },
+            ], { duration: 460, easing: "cubic-bezier(.22, 1, .36, 1)" });
+        }
+    }
+
+    function retireParticipantRow(row, animate) {
+        // Only live cards answer to .participant; a leaving card is a fading picture.
+        row.classList.remove("participant", "speaking");
+        row.classList.add("is-leaving");
+        row.removeAttribute("data-connection-id");
+        row.removeAttribute("role");
+        row.removeAttribute("tabindex");
+        row.setAttribute("aria-hidden", "true");
+        row.inert = true;
+        if (!animate) { row.remove(); return; }
+        // Leave the grid at once so the others can move, but fade out in place.
+        const { offsetLeft, offsetTop, offsetWidth, offsetHeight } = row;
+        Object.assign(row.style, { position: "absolute", left: offsetLeft + "px", top: offsetTop + "px", width: offsetWidth + "px", height: offsetHeight + "px", margin: "0" });
+        animateCard(row, [
+            { opacity: 1, transform: "scale(1)", filter: "blur(0)" },
+            { opacity: 0, transform: "scale(.9)", filter: "blur(4px)" },
+        ], { duration: 320, easing: "cubic-bezier(.4, 0, .2, 1)", fill: "forwards" })
+            .finished.catch(() => {}).then(() => row.remove());
+    }
+
+    const TILE = { minWidth: 150, maxWidth: 300, minHeight: 150, maxHeight: 250, aspect: 1.18 };
+
+    // Few people get large cards in the middle of the room; many people share it
+    // evenly. Phones and the camera/screen layout keep their own simpler grids.
+    function fitParticipantGrid() {
+        const list = participantList;
+        const count = liveCards().length;
+        const fitted = count > 0 && !compactRoomQuery.matches && !roomLayout.classList.contains("is-media");
+        if (!fitted) {
+            list.classList.remove("is-fitted", "is-overflowing");
+            for (const name of ["--cols", "--tile-w", "--tile-h"]) list.style.removeProperty(name);
+            return;
+        }
+        const style = getComputedStyle(list);
+        const gap = parseFloat(style.columnGap) || 12;
+        const width = list.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        const height = list.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        if (width <= 0 || height <= 0) return;
+        let best = null;
+        for (let cols = 1; cols <= count; cols++) {
+            const rows = Math.ceil(count / cols);
+            const cellWidth = (width - gap * (cols - 1)) / cols;
+            const cellHeight = (height - gap * (rows - 1)) / rows;
+            if (cellWidth < TILE.minWidth) break;
+            const tileWidth = Math.min(cellWidth, TILE.maxWidth, cellHeight * TILE.aspect);
+            const tileHeight = Math.min(TILE.maxHeight, Math.max(TILE.minHeight, tileWidth / TILE.aspect));
+            const fits = tileHeight <= cellHeight + 0.5 && tileWidth >= TILE.minWidth;
+            if (fits && (!best || tileWidth * tileHeight > best.width * best.height)) best = { cols, width: tileWidth, height: tileHeight };
+        }
+        let overflowing = false;
+        if (!best) {
+            // Not everyone fits at the smallest size: keep that size and scroll.
+            const cols = Math.max(1, Math.floor((width + gap) / (TILE.minWidth + gap)));
+            best = { cols, width: Math.min(TILE.maxWidth, (width - gap * (cols - 1)) / cols), height: TILE.minHeight };
+            overflowing = true;
+        }
+        list.classList.add("is-fitted");
+        list.classList.toggle("is-overflowing", overflowing);
+        list.style.setProperty("--cols", String(best.cols));
+        list.style.setProperty("--tile-w", Math.floor(best.width) + "px");
+        list.style.setProperty("--tile-h", Math.floor(best.height) + "px");
+    }
+
+    function renderParticipantList() {
+        const list = participantList;
+        const entries = participantEntries();
+        const wanted = new Set(entries.map(([id]) => id));
+        const structural = !inviteSlotEl?.isConnected || entries.length !== participantRows.size
+            || entries.some(([id]) => !participantRows.has(id));
+        const animate = structural && !motionReduced() && list.getClientRects().length > 0;
+        const before = animate ? captureCardRects() : null;
+
+        for (const [id, row] of participantRows) {
+            if (wanted.has(id)) continue;
+            participantRows.delete(id);
+            levelVisuals.delete(id);
+            retireParticipantRow(row, animate);
         }
 
-        const inviteSlot = document.createElement("li");
-        inviteSlot.className = "invite-slot";
-        inviteSlot.innerHTML = '<button type="button" aria-label="Oda davetini kopyala"><span class="invite-slot__icon" aria-hidden="true">+</span><span class="invite-slot__label">Bir yer de onlar için.</span><span class="invite-slot__action">Arkadaşını davet et ↗</span></button>';
-        inviteSlot.querySelector("button").addEventListener("click", () => copyInvite(inviteSlot.querySelector(".invite-slot__action")));
-        list.appendChild(inviteSlot);
-        if (focusedPeer) list.querySelector(`[data-connection-id="${CSS.escape(focusedPeer)}"]`)?.focus({ preventScroll: true });
+        const ordered = [];
+        const entering = [];
+        for (const [id, name, avatarUrl, isYou, state] of entries) {
+            let row = participantRows.get(id);
+            if (!row) {
+                row = createParticipantRow(id, isYou);
+                participantRows.set(id, row);
+                entering.push(row);
+            }
+            updateParticipantRow(row, id, name, avatarUrl, isYou, state);
+            ordered.push(row);
+        }
+        ordered.push(ensureInviteSlot());
+
+        const nextLive = (el) => {
+            while (el && el.classList.contains("is-leaving")) el = el.nextElementSibling;
+            return el;
+        };
+        let cursor = nextLive(list.firstElementChild);
+        for (const row of ordered) {
+            if (row === cursor) cursor = nextLive(cursor.nextElementSibling);
+            else list.insertBefore(row, cursor);
+        }
+
+        if (structural) fitParticipantGrid();
+        if (animate) {
+            playCardFlip(before);
+            entering.forEach((row, index) => animateCard(row, [
+                { opacity: 0, transform: "translateY(14px) scale(.92)" },
+                { opacity: 1, transform: "none" },
+            ], { duration: 560, delay: Math.min(index, 6) * 55, easing: "cubic-bezier(.34, 1.36, .64, 1)", fill: "backwards" }));
+        }
         document.getElementById("participantCount").textContent = `${participants.size + 1} kişi`;
         syncSalonMeta();
     }
+
+    new ResizeObserver(() => fitParticipantGrid()).observe(participantList);
+    compactRoomQuery.addEventListener("change", fitParticipantGrid);
 
     let userMenuTarget = null;
 
@@ -988,25 +1294,44 @@ window.addEventListener("unhandledrejection", function (e) {
         if (restoreFocus && target) document.querySelector(`[data-connection-id="${CSS.escape(target)}"]`)?.focus({ preventScroll: true });
     }
 
+    function syncUserMenu(p) {
+        const volume = Math.round(p.volume * 100);
+        const slider = document.getElementById("userMenuVolume");
+        slider.value = String(volume);
+        slider.style.setProperty("--fill", volume + "%");
+        const output = document.getElementById("userMenuVolumeValue");
+        if (output) output.textContent = volume + "%";
+        const mute = document.getElementById("userMenuMute");
+        mute.setAttribute("aria-pressed", String(p.localMuted));
+        (mute.querySelector("span") || mute).textContent = p.localMuted ? "Sesi aç" : "Sessize al";
+    }
+
     function openUserMenu(connectionId, event) {
         const p = participants.get(connectionId);
         if (!p) return;
         userMenuTarget = connectionId;
         document.getElementById("userMenuName").textContent = p.username;
-        document.getElementById("userMenuVolume").value = String(Math.round(p.volume * 100));
-        document.getElementById("userMenuMute").textContent = p.localMuted ? "Sesi aç" : "Sessize al";
-        const kickBtn = document.getElementById("userMenuKick");
-        kickBtn.hidden = !isModerator;
+        document.getElementById("userMenuAvatar")?.replaceChildren(buildAvatar(p.username, p.avatarUrl));
+        syncUserMenu(p);
+        document.getElementById("userMenuKick").hidden = !isModerator;
         userMenuEl.hidden = false;
-        const x = Math.min(event.clientX, window.innerWidth - 240);
-        const y = Math.min(event.clientY, window.innerHeight - 180);
+        // Open beside the pointer, above it near the bottom edge, never off screen.
+        const margin = 12;
+        const { offsetWidth: width, offsetHeight: height } = userMenuEl;
+        const titlebar = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tb-height")) || 0;
+        const x = Math.max(margin, Math.min(event.clientX - 24, window.innerWidth - width - margin));
+        const above = event.clientY + height + margin + 8 > window.innerHeight;
+        const y = Math.max(titlebar + margin, above ? event.clientY - height - 8 : event.clientY + 8);
         userMenuEl.style.left = x + "px";
         userMenuEl.style.top = y + "px";
+        userMenuEl.style.transformOrigin = `${Math.round(Math.max(0, Math.min(width, event.clientX - x)))}px ${above ? "100%" : "0"}`;
     }
 
     document.getElementById("userMenuVolume").addEventListener("input", () => {
         if (!userMenuTarget) return;
         setParticipantVolume(userMenuTarget, Number(document.getElementById("userMenuVolume").value) / 100);
+        const p = participants.get(userMenuTarget);
+        if (p) syncUserMenu(p);
     });
 
     document.getElementById("userMenuMute").addEventListener("click", () => {
@@ -1015,7 +1340,8 @@ window.addEventListener("unhandledrejection", function (e) {
         if (!p) return;
         p.localMuted = !p.localMuted;
         applyParticipantGain(p);
-        document.getElementById("userMenuMute").textContent = p.localMuted ? "Sesi aç" : "Sessize al";
+        syncUserMenu(p);
+        participantRows.get(userMenuTarget)?.classList.toggle("is-silenced", p.localMuted);
     });
 
     document.getElementById("userMenuKick").addEventListener("click", async () => {
@@ -1035,14 +1361,9 @@ window.addEventListener("unhandledrejection", function (e) {
     });
 
     const speakingUntil = new Map();
-    const meterRows = new Map();
 
     function applyLevelToRow(connectionId, level) {
-        let row = meterRows.get(connectionId);
-        if (!row || !row.isConnected) {
-            row = document.querySelector(`.participant[data-connection-id="${CSS.escape(connectionId)}"]`);
-            if (row) meterRows.set(connectionId, row);
-        }
+        const row = participantRows.get(connectionId);
         if (!row) return;
         const isYou = connectionId === "__self__";
         const participant = participants.get(connectionId);
@@ -1050,26 +1371,80 @@ window.addEventListener("unhandledrejection", function (e) {
             : { muted: participant?.muted, deafened: participant?.deafened, status: participant?.pc?.connectionState || "pending" };
         const maySpeak = participantPresence(state, isYou, true).state === "speaking";
         if (!maySpeak) { level = 0; speakingUntil.delete(connectionId); }
-        const bars = row.querySelectorAll(".meter .bar");
-        const heights = [4, 8, 14];
-        bars.forEach((bar, i) => {
-            const active = level > (i + 1) * 0.18;
-            const next = active ? `${heights[i]}px` : "3px";
-            if (bar.style.height !== next) bar.style.height = next;
-        });
+        showLevel(connectionId, level);
         const now = performance.now();
         if (level > 0.07) speakingUntil.set(connectionId, now + 420);
         const speaking = syncParticipantPresence(row, state, isYou, (speakingUntil.get(connectionId) || 0) > now);
         markCameraSpeaking(connectionId, speaking);
     }
 
-    function noteSelfLevel(level, open = true) {
+    // One animation loop eases every voice level and writes it as --level on the
+    // card, camera tile and (for you) the console avatar. CSS turns it into the
+    // halo and equaliser, so a level change costs a single style write.
+    const levelVisuals = new Map();
+    let levelFrame = 0;
+    let roomEnergy = 0;
+
+    function showLevel(connectionId, level) {
+        let visual = levelVisuals.get(connectionId);
+        if (!visual) levelVisuals.set(connectionId, visual = { target: 0, value: 0, drawn: -1 });
+        visual.target = Math.max(0, Math.min(1, level || 0));
+        if (!levelFrame && !document.hidden) levelFrame = requestAnimationFrame(drawLevels);
+    }
+
+    function drawLevels() {
+        levelFrame = 0;
+        let settling = false;
+        for (const [connectionId, visual] of levelVisuals) {
+            // Fast attack, slower release: a syllable blooms, then relaxes.
+            visual.value += (visual.target - visual.value) * (visual.target > visual.value ? 0.45 : 0.12);
+            if (Math.abs(visual.target - visual.value) < 0.004) visual.value = visual.target;
+            else settling = true;
+            if (Math.abs(visual.value - visual.drawn) < 0.008 && (visual.value !== 0 || visual.drawn === 0)) continue;
+            visual.drawn = visual.value;
+            const text = visual.value.toFixed(3);
+            participantRows.get(connectionId)?.style.setProperty("--level", text);
+            document.getElementById("cam-" + connectionId)?.style.setProperty("--level", text);
+            if (connectionId === "__self__") document.getElementById("selfChip")?.style.setProperty("--level", text);
+        }
+        // The loudest voice in the room gently lights the wallpaper.
+        let peak = 0;
+        for (const visual of levelVisuals.values()) peak = Math.max(peak, visual.value);
+        if (Math.abs(peak - roomEnergy) >= 0.02 || (peak === 0 && roomEnergy !== 0)) {
+            roomEnergy = peak;
+            window.RevoAmbientScene?.setEnergy(peak);
+        }
+        if (settling && !document.hidden) levelFrame = requestAnimationFrame(drawLevels);
+    }
+
+    // voice: RNNoise's smoothed speech probability, or -1 when it is not running.
+    function noteSelfLevel(level, open = true, voice = -1) {
         selfLevel = level;
         vadOpen = open;
         if (settingsMicMeter) settingsMicMeter.style.width = Math.min(100, Math.round(level * 140)) + "%";
+        if (settingsActive) syncMicMeterState(level, open, voice);
         const transmitting = microphoneReady() && !isMuted && !isDeafened && !micTestActive && (micMode !== "ptt" || pttActive);
         if (!document.hidden) applyLevelToRow("__self__", transmitting && open ? level : 0);
         syncTransmitIndicator();
+    }
+
+    // Shows what the voice gate does with the sound it hears, so the threshold
+    // can be tuned by ear and by eye.
+    function syncMicMeterState(level, open, voice) {
+        const meter = settingsMicMeter?.parentElement;
+        if (!meter) return;
+        const gated = micMode === "always" && vadThreshold > 0;
+        const loud = level >= Math.max(vadThreshold, 0.02);
+        const state = !loud ? "idle" : !gated || open ? "open" : "blocked";
+        if (meter.dataset.state !== state) meter.dataset.state = state;
+        const hint = document.getElementById("micMeterHint");
+        if (!hint) return;
+        const text = state === "idle" ? "Konuşarak kontrol et"
+            : state === "blocked" ? "Gürültü · konuşma sayılmadı"
+            : micMode === "ptt" ? "Bas-konuş · tuşa basınca iletilir"
+            : !gated ? "Filtre kapalı · her ses iletilir"
+            : voice >= 0.5 ? "Konuşma algılandı · iletiliyor" : "Ses iletiliyor";
+        if (hint.textContent !== text) hint.textContent = text;
     }
 
     function stopLevelMeter(connectionId) {
@@ -1222,8 +1597,11 @@ window.addEventListener("unhandledrejection", function (e) {
             if (!params.encodings || !params.encodings.length) {
                 params.encodings = [{}];
             }
-            params.encodings[0].maxBitrate = 48000;
-            params.encodings[0].networkPriority = "high";
+            params.encodings[0].maxBitrate = audioBitrate;
+            // Voice wins bandwidth over camera and screen when the link is tight.
+            // networkPriority is left alone: it only marks DSCP, which Chrome keeps
+            // off by default, and together with RED it held Opus near 46 kbps
+            // under a 64 kbps cap.
             params.encodings[0].priority = "high";
             sender.setParameters(params).catch((err) => {
                 console.warn("Ses gönderim parametreleri uygulanamadı:", err);
@@ -1245,6 +1623,36 @@ window.addEventListener("unhandledrejection", function (e) {
         } catch { /* */ }
     }
 
+    function tuneAllAudioSenders() {
+        for (const p of participants.values()) {
+            p.pc?.getSenders().forEach((sender) => { if (sender.track?.kind === "audio") tuneAudioSender(sender); });
+        }
+    }
+
+    function setAudioQuality(value) {
+        const next = Number(value);
+        if (!AUDIO_BITRATES.includes(next)) return;
+        audioBitrate = next;
+        writeStore(STORE.audioQuality, String(next));
+        tuneAllAudioSenders();
+    }
+
+    // RED (RFC 2198) repeats the previous Opus frame in every packet, so a single
+    // lost packet is rebuilt instead of concealed. It roughly doubles the audio
+    // bitrate, which is still small next to video. Peers without RED negotiate
+    // plain Opus from the same list.
+    function preferResilientAudio(pc) {
+        if (typeof RTCRtpTransceiver === "undefined" || typeof RTCRtpTransceiver.prototype.setCodecPreferences !== "function") return;
+        const codecs = typeof RTCRtpReceiver.getCapabilities === "function" ? RTCRtpReceiver.getCapabilities("audio")?.codecs : null;
+        if (!codecs?.some((codec) => codec.mimeType.toLowerCase() === "audio/red")) return;
+        const rank = (codec) => ({ "audio/red": 0, "audio/opus": 1 })[codec.mimeType.toLowerCase()] ?? 2;
+        const ordered = [...codecs].sort((a, b) => rank(a) - rank(b));
+        for (const transceiver of pc.getTransceivers()) {
+            if (transceiver.stopped || transceiver.receiver.track?.kind !== "audio") continue;
+            try { transceiver.setCodecPreferences(ordered); } catch (error) { console.warn("Ses kodek tercihi uygulanamadı:", error); }
+        }
+    }
+
     function tuneOpusSdp(sdp) {
         if (!sdp) return sdp;
         return sdp.replace(/a=fmtp:(\d+) ([^\r\n]*minptime[^\r\n]*)/g, (match, pt, params) => {
@@ -1252,8 +1660,9 @@ window.addEventListener("unhandledrejection", function (e) {
                 useinbandfec: "1",
                 usedtx: "0",
                 stereo: "0",
-                maxaveragebitrate: "48000",
+                maxaveragebitrate: String(MAX_AUDIO_BITRATE),
                 maxplaybackrate: "48000",
+                "sprop-maxcapturerate": "48000",
             };
             const parts = params.split(";").map((s) => s.trim()).filter(Boolean);
             const seen = new Set(parts.map((s) => s.split("=")[0]));
@@ -1343,6 +1752,8 @@ window.addEventListener("unhandledrejection", function (e) {
             btn.classList.toggle("active", btn.dataset.mode === micMode);
             btn.setAttribute("aria-pressed", String(btn.dataset.mode === micMode));
         });
+        const group = document.getElementById("micModeRow");
+        if (group) group.dataset.mode = micMode;
         updateEffectiveMicState();
     }
 
@@ -1355,7 +1766,7 @@ window.addEventListener("unhandledrejection", function (e) {
         }
         const check = document.getElementById("noiseSuppressCheck");
         if (check) { check.checked = noiseSuppressionEnabled; check.disabled = audioChanging; }
-        const labels = { rnnoise: "RNNoise · yapay zekâ gürültü engelleme etkin", browser: "Tarayıcı gürültü engellemesi etkin", off: "Gürültü engelleme kapalı", unavailable: "Gürültü engelleme bu tarayıcıda kullanılamıyor" };
+        const labels = { rnnoise: "RNNoise · yapay zekâ gürültü engelleme ve konuşma algılama etkin", browser: "Tarayıcı gürültü engellemesi etkin", off: "Gürültü engelleme kapalı", unavailable: "Gürültü engelleme bu tarayıcıda kullanılamıyor" };
         const status = document.getElementById("audioProcessingStatus");
         if (status) {
             const mode = audioPipeline?.mode || "unavailable";
@@ -1440,7 +1851,7 @@ window.addEventListener("unhandledrejection", function (e) {
             nextRaw = await acquireMicStream();
             nextPipeline = await engine.createAudioPipeline(nextRaw, {
                 noiseSuppression: suppression, inputGain, threshold: vadThreshold, voiceActivity: micMode === "always",
-                onLevel: (level, open) => { if (audioPipeline === nextPipeline) noteSelfLevel(level, open); },
+                onLevel: (level, open, voice) => { if (audioPipeline === nextPipeline) noteSelfLevel(level, open, voice); },
                 onStatus: () => { if (audioPipeline === nextPipeline) syncNsButton(); },
             });
             if (leaving) throw new Error("Odadan ayrılınıyor.");
@@ -1461,7 +1872,7 @@ window.addEventListener("unhandledrejection", function (e) {
                 microphoneIssue = "disconnected";
                 stopMicTest();
                 noteSelfLevel(0, false);
-                showToast("Mikrofon bağlantısı kesildi. Varsayılan aygıt deneniyor.");
+                showToast("Mikrofon bağlantısı kesildi. Varsayılan aygıt deneniyor.", "error");
                 switchAudioInput("").catch(reportMicError);
             });
             persistDevices();
@@ -1515,7 +1926,7 @@ window.addEventListener("unhandledrejection", function (e) {
             : error.name === "NotReadableError" ? "Mikrofon başka bir uygulamada kullanılıyor olabilir."
             : error.name === "NotFoundError" ? "Mikrofon bulunamadı. Aygıtını bağlayıp mikrofon düğmesinden yeniden deneyebilirsin."
             : microphoneReady() ? "Mikrofon ayarı uygulanamadı. Önceki ayarlar korunuyor."
-            : "Mikrofon açılamadı. Dinleyici olarak devam edebilir, mikrofon düğmesinden yeniden deneyebilirsin.");
+            : "Mikrofon açılamadı. Dinleyici olarak devam edebilir, mikrofon düğmesinden yeniden deneyebilirsin.", "error");
     }
 
     function stopMicTest() {
@@ -1637,7 +2048,7 @@ window.addEventListener("unhandledrejection", function (e) {
             return true;
         } catch (err) {
             console.warn("Kamera önizlemesi açılamadı:", err);
-            if (request === cameraPreviewRequest) showToast(err.name === "NotAllowedError" ? "Kamera izni verilmedi. Site izinlerini kontrol et." : "Kamera önizlemesi açılamadı.");
+            if (request === cameraPreviewRequest) showToast(err.name === "NotAllowedError" ? "Kamera izni verilmedi. Site izinlerini kontrol et." : "Kamera önizlemesi açılamadı.", "error");
             return false;
         } finally {
             if (request === cameraPreviewRequest) { cameraPreviewPending = false; syncPreviewWrap(); }
@@ -1720,6 +2131,7 @@ window.addEventListener("unhandledrejection", function (e) {
         p.needsNegotiation = false;
         p.makingOffer = true;
         try {
+            preferResilientAudio(pc);
             const offer = await pc.createOffer();
             // A polite peer may have received an offer while createOffer was pending.
             if (pc.signalingState !== "stable") return;
@@ -1828,7 +2240,7 @@ window.addEventListener("unhandledrejection", function (e) {
             });
         } catch (err) {
             console.error("Kamera hatası:", err);
-            showToast(err.name === "NotAllowedError" ? "Kamera izni verilmedi. Site izinlerini kontrol et." : "Kamera açılamadı.");
+            showToast(err.name === "NotAllowedError" ? "Kamera izni verilmedi. Site izinlerini kontrol et." : "Kamera açılamadı.", "error");
         }
     }
 
@@ -2050,7 +2462,7 @@ window.addEventListener("unhandledrejection", function (e) {
                 console.error("Ekran paylaşımı hatası:", err);
                 showToast(err.name === "NotReadableError"
                     ? "Ekran görüntüsüne erişilemedi. Sistem ekran kaydı izinlerini kontrol et."
-                    : "Ekran paylaşımı başlatılamadı. Yeniden deneyebilirsin.");
+                    : "Ekran paylaşımı başlatılamadı. Yeniden deneyebilirsin.", "error");
             }
         }
     }
@@ -2071,7 +2483,7 @@ window.addEventListener("unhandledrejection", function (e) {
         if (p.audioEl) { p.audioEl.pause(); p.audioEl.srcObject = null; p.audioEl.remove(); }
         removeCameraTile(connectionId);
         stopLevelMeter(connectionId);
-        meterRows.delete(connectionId);
+        levelVisuals.delete(connectionId);
         typingUntil.delete(connectionId);
         participants.delete(connectionId);
     }
@@ -2104,12 +2516,13 @@ window.addEventListener("unhandledrejection", function (e) {
             try { await ensureLocalStream(); }
             catch (error) { reportMicError(error); return; }
         }
+        const changed = isMuted !== next;
         isMuted = next;
         updateEffectiveMicState();
         syncMuteButton();
         connection.invoke("ToggleMute", isMuted).catch((err) => console.error("Mute bildirim hatası:", err));
         renderParticipantList();
-        if (!fromDeafen) { /* */ }
+        if (!fromDeafen && changed) playCue(isMuted ? "mute" : "unmute");
     }
 
     async function setDeafened(next) {
@@ -2122,6 +2535,7 @@ window.addEventListener("unhandledrejection", function (e) {
             isDeafened = false;
             await setMuted(mutedBeforeDeafen, true);
         }
+        playCue(isDeafened ? "deafen" : "undeafen");
         applyAllGains();
         connection.invoke("ToggleDeafen", isDeafened).catch((err) => console.error("Deafen bildirim hatası:", err));
         updateEffectiveMicState();
@@ -2168,7 +2582,7 @@ window.addEventListener("unhandledrejection", function (e) {
     connection.on("UserJoined", (connectionId, name, avatarUrl) => {
         getOrCreateParticipant(connectionId, name, avatarUrl);
         renderParticipantList();
-        appendSystemMessage(`${name} odaya katıldı.`);
+        appendSystemMessage(`${name} odaya katıldı.`, "join");
         playCue("join");
     });
 
@@ -2185,6 +2599,7 @@ window.addEventListener("unhandledrejection", function (e) {
             if (p.ignoreOffer) { p.pendingCandidates.length = 0; return; }
             await pc.setRemoteDescription(offer);
             await flushCandidates(p);
+            preferResilientAudio(pc);
             const answer = await pc.createAnswer();
             answer.sdp = tuneOpusSdp(answer.sdp);
             await pc.setLocalDescription(answer);
@@ -2280,7 +2695,7 @@ window.addEventListener("unhandledrejection", function (e) {
         teardownParticipant(connectionId);
         renderParticipantList();
         renderTyping();
-        appendSystemMessage(`${name} odadan ayrıldı.`);
+        appendSystemMessage(`${name} odadan ayrıldı.`, "leave");
         playCue("leave");
     });
 
@@ -2288,7 +2703,7 @@ window.addEventListener("unhandledrejection", function (e) {
         const isSelf = senderConnectionId === connection.connectionId;
         const avatarUrl = isSelf ? currentAvatarUrl : (participants.get(senderConnectionId)?.avatarUrl || null);
         const pinned = chatPinnedToBottom;
-        appendChatMessage(user, message, avatarUrl);
+        appendChatMessage(user, message, avatarUrl, { id: senderConnectionId, self: isSelf });
         document.dispatchEvent(new CustomEvent("revo:message", { detail: { self: isSelf } }));
         if (!isSelf && !pinned && mentionIn(message)) {
             document.getElementById("jumpLatest").classList.add("is-visible");
@@ -2320,7 +2735,7 @@ window.addEventListener("unhandledrejection", function (e) {
         if (button) button.disabled = true;
         connection.invoke("SendMessage", message).then(() => {
             if (input.value.trim() === message) input.value = "";
-        }).catch(() => showToast("Mesaj gönderilemedi. Tekrar dene.")).finally(() => { if (button) button.disabled = false; });
+        }).catch(() => showToast("Mesaj gönderilemedi. Tekrar dene.", "error")).finally(() => { if (button) button.disabled = false; });
     });
 
     document.getElementById("messageInput").addEventListener("input", () => {
@@ -2368,35 +2783,23 @@ window.addEventListener("unhandledrejection", function (e) {
     micSelect.addEventListener("change", () => {
         switchAudioInput(micSelect.value).catch((err) => {
             console.error("Mikrofon değiştirilemedi:", err);
-            appendSystemMessage("Mikrofon değiştirilemedi.");
+            appendSystemMessage("Mikrofon değiştirilemedi.", "error");
         });
     });
 
-    speakerSelect.addEventListener("change", async () => {
-        const previous = selectedSpeakerId;
-        selectedSpeakerId = speakerSelect.value || "";
-        const elements = [...participants.values()].map((p) => p.audioEl).filter(Boolean);
-        if (micTestAudio) elements.push(micTestAudio);
-        try {
-            await Promise.all(elements.map((el) => el.setSinkId(selectedSpeakerId)));
-            persistDevices();
-        } catch (error) {
-            selectedSpeakerId = previous;
-            speakerSelect.value = previous;
-            applyAllOutputs();
-            showToast("Ses çıkışı değiştirilemedi. Aygıt iznini kontrol et.");
-        }
+    speakerSelect.addEventListener("change", () => {
+        switchAudioOutput(speakerSelect.value).catch(reportOutputError);
     });
 
     camSelect.addEventListener("change", () => {
         switchCameraDevice(camSelect.value).catch((err) => {
             console.error("Kamera değiştirilemedi:", err);
-            appendSystemMessage("Kamera değiştirilemedi.");
+            appendSystemMessage("Kamera değiştirilemedi.", "error");
         });
     });
 
     document.getElementById("testSpeakerBtn").addEventListener("click", () => {
-        playTestSound().catch(() => {});
+        playTestSound().catch(reportOutputError);
     });
 
     masterVolumeSlider.addEventListener("input", () => {
@@ -2404,6 +2807,7 @@ window.addEventListener("unhandledrejection", function (e) {
         writeStore(STORE.master, String(masterVolume));
         applyAllGains();
         if (micTestAudio) micTestAudio.volume = masterVolume;
+        if (cuePlayer.audio) cuePlayer.audio.volume = masterVolume;
         syncSettingValues();
     });
 
@@ -2420,6 +2824,10 @@ window.addEventListener("unhandledrejection", function (e) {
             const el = document.getElementById(id);
             if (el) el.textContent = value;
         }
+        // The meter uses the same scale as the level bar: level × 140 %.
+        settingsMicMeter?.parentElement?.style.setProperty("--threshold", Math.min(100, vadThreshold * 140) + "%");
+        const quality = document.getElementById("audioQualitySelect");
+        if (quality && quality.value !== String(audioBitrate)) quality.value = String(audioBitrate);
     }
 
     document.getElementById("inputGain")?.addEventListener("input", (event) => {
@@ -2433,11 +2841,14 @@ window.addEventListener("unhandledrejection", function (e) {
         if (cameraPreviewStream) await stopCameraPreview();
         else await startCameraPreview();
     });
+    document.getElementById("audioQualitySelect")?.addEventListener("change", (event) => {
+        setAudioQuality(event.target.value);
+    });
     document.getElementById("cameraQualitySelect")?.addEventListener("change", async (event) => {
         const previous = cameraQuality;
         cameraQuality = event.target.value;
         try { await switchCameraDevice(selectedCamId); writeStore(STORE.cameraQuality, cameraQuality); }
-        catch (error) { cameraQuality = previous; event.target.value = previous; showToast("Kamera kalitesi değiştirilemedi."); }
+        catch (error) { cameraQuality = previous; event.target.value = previous; showToast("Kamera kalitesi değiştirilemedi.", "error"); }
     });
 
     async function changeCaptureSetting(kind, value) {
@@ -2506,10 +2917,9 @@ window.addEventListener("unhandledrejection", function (e) {
                 switchAudioInput("").catch(reportMicError);
             }
             if (selectedSpeakerId && ![...speakerSelect.options].some((option) => option.value === selectedSpeakerId)) {
-                selectedSpeakerId = "";
-                persistDevices();
-                applyAllOutputs();
-                showToast("Ses çıkışı sistem varsayılanına geçirildi.");
+                switchAudioOutput("", false)
+                    .then(() => showToast("Ses çıkışı sistem varsayılanına geçirildi."))
+                    .catch(reportOutputError);
             }
         });
     }
@@ -2519,7 +2929,7 @@ window.addEventListener("unhandledrejection", function (e) {
             try {
                 await ensureLocalStream();
             } catch {
-                appendSystemMessage("Mikrofona erişim izni vermelisin.");
+                appendSystemMessage("Mikrofona erişim izni vermelisin.", "error");
                 return;
             }
             setMicMode(btn.dataset.mode);
@@ -2650,6 +3060,7 @@ window.addEventListener("unhandledrejection", function (e) {
         screenStream?.getTracks().forEach((track) => track.stop());
         for (const id of [...participants.keys()]) teardownParticipant(id);
         sharedAudioCtx?.close().catch(() => {});
+        closeCuePlayer();
         connection.stop().catch(() => {});
     }
     window.addEventListener("pagehide", releaseMedia);

@@ -7,23 +7,27 @@ const path = require('node:path');
 
 const engineModule = import(pathToFileURL(path.resolve(__dirname, '../wwwroot/js/audio/audio-engine.js')).href);
 
-function createGate() {
+function createGate(scope = {}) {
     let Processor;
     const messages = [];
-    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../wwwroot/js/audio/voice-gate.js'), 'utf8'), {
+    const context = {
         sampleRate: 48000,
         AudioWorkletProcessor: class { constructor() { this.port = { postMessage: message => messages.push(message) }; } },
         registerProcessor(name, type) { assert.equal(name, 'revo-voice-gate'); Processor = type; },
-    });
+        ...scope,
+    };
+    vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../wwwroot/js/audio/voice-gate.js'), 'utf8'), context);
     const gate = new Processor();
     return {
-        gate, messages,
+        gate, messages, context,
         configure(data) { gate.port.onmessage({ data: { type: 'configure', ...data } }); },
-        frame(amplitude, blocks = 1) {
+        frame(amplitude, blocks = 1, beforeBlock = () => {}) {
             let output;
             for (let block = 0; block < blocks; block++) {
+                beforeBlock();
                 output = new Float32Array(128);
                 gate.process([[new Float32Array(128).fill(amplitude)]], [[output]]);
+                if (typeof context.currentFrame === 'number') context.currentFrame += 128;
             }
             return output;
         },
@@ -33,9 +37,40 @@ function createGate() {
 test('voice gate suppresses low noise, opens for speech and holds syllable endings', () => {
     const gate = createGate();
     assert.equal(gate.frame(0.001, 30).every(value => value === 0), true);
-    assert.ok(gate.frame(0.1).at(-1) > 0.09);
+    // The 10 ms lookahead delivers the syllable after four blocks, already at full gain.
+    assert.ok(gate.frame(0.1, 4).at(-1) > 0.09);
     assert.ok(gate.frame(0.001, 50).at(-1) > 0); // 133 ms remains audible.
-    assert.equal(gate.frame(0.001, 60).every(value => value === 0), true); // 293 ms closes.
+    assert.equal(gate.frame(0.001, 120).every(value => value === 0), true); // Closed after the hold and fade.
+});
+
+test('RNNoise speech probability keeps residual noise out and still opens for speech', () => {
+    const activity = { probability: 0.02, sequence: 0, frame: 0 };
+    const gate = createGate({ revoVoiceActivity: activity, currentFrame: 0 });
+    // RNNoise publishes a new probability every 10 ms, roughly every fourth block.
+    let block = 0;
+    const publish = probability => () => {
+        activity.probability = probability;
+        if (block++ % 4 === 0) activity.sequence++;
+        activity.frame = gate.context.currentFrame;
+    };
+    // Loud enough for the energy threshold, but RNNoise hears no speech.
+    assert.equal(gate.frame(0.05, 40, publish(0.02)).every(value => value === 0), true);
+    assert.equal(gate.messages.every(message => message.open === false), true);
+    assert.ok(gate.messages.at(-1).voice >= 0 && gate.messages.at(-1).voice < 0.1);
+    // Speech opens within two probability frames; lookahead keeps the onset.
+    assert.ok(gate.frame(0.05, 20, publish(0.95)).at(-1) > 0.045);
+    assert.equal(gate.messages.at(-1).open, true);
+    assert.ok(gate.messages.at(-1).voice > 0.5);
+});
+
+test('voice gate falls back to energy when RNNoise stops publishing', () => {
+    const activity = { probability: 0.02, sequence: 1, frame: 0 };
+    const gate = createGate({ revoVoiceActivity: activity, currentFrame: 0 });
+    assert.equal(gate.frame(0.05, 20).every(value => value === 0), true);
+    // After 100 ms without updates the probability is stale and no longer vetoes.
+    assert.ok(gate.frame(0.05, 40).at(-1) > 0.045);
+    assert.equal(gate.messages.at(-1).open, true);
+    assert.equal(gate.messages.at(-1).voice, -1);
 });
 
 test('voice gate supports zero threshold and push to talk without timers or document visibility', () => {
@@ -60,10 +95,12 @@ test('voice gate reports pre-gate levels so a closed gate can reopen', () => {
 test('voice gate smooths shutdown and handles disconnected input', () => {
     const gate = createGate();
     gate.frame(0.1, 10);
-    let previous = 0.001, maxJump = 0;
-    for (let i = 0; i < 110; i++) {
+    // The lookahead first delivers the input's own step; only the gate's fade is measured.
+    let previous = gate.frame(0.001, 4).at(-1), maxJump = 0;
+    for (let i = 0; i < 140; i++) {
         for (const value of gate.frame(0.001)) { maxJump = Math.max(maxJump, Math.abs(value - previous)); previous = value; }
     }
+    assert.equal(previous, 0, 'the gate closes after the hold');
     assert.ok(maxJump < 0.00001, 'a closed gate should fade instead of creating a click');
     const output = new Float32Array(128).fill(1);
     assert.equal(gate.gate.process([[]], [[output]]), true);

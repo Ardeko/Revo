@@ -7,6 +7,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#07080b" />
     <title>REVO — Odalar</title>
     <link rel="icon" type="image/png" href="~/favicon.ico" />
     <script src="~/js/appearance.js" asp-append-version="true"></script>
@@ -38,37 +39,55 @@
 
     <div class="rooms-page">
         <div class="rooms-wrap">
-            <div class="rooms-head">
+            <header class="rooms-head">
                 <div><span class="eyebrow">REVO / BULUŞMA NOKTASI</span><h1>Frekansını bul.</h1><p class="rooms-intro">Bir odaya katıl. Sohbetin bir parçası ol.</p></div>
-                <a class="rooms-back" asp-action="Login" asp-controller="Chat">Girişe dön</a>
-            </div>
+                <a class="rooms-back" asp-action="Login" asp-controller="Chat"><span aria-hidden="true">←</span> Girişe dön</a>
+            </header>
 
             @if (!Model.Any())
             {
-                <p class="rooms-empty">Şu an açık oda yok. İlk odayı sen kur.</p>
+                <div class="rooms-empty">
+                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6" /></svg>
+                    <h2>Şu an açık oda yok.</h2>
+                    <p>İlk odayı sen kur, arkadaşlarını davet et.</p>
+                    <a class="rooms-create" href="/Chat/Login#create">+ Oda oluştur</a>
+                </div>
             }
             else
             {
-                foreach (var room in Model)
-                {
-                    <div class="room-row">
-                        <div class="room-info">
-                            <div class="room-name">
-                                @if (room.IsPermanent)
-                                {
-                                    <span class="pin" title="Kalıcı oda">●</span>
-                                }
-                                <span>@room.Name</span>
+                <ul class="room-list">
+                    @for (var index = 0; index < Model.Count; index++)
+                    {
+                        var room = Model[index];
+                        <li class="room-row" style="--i: @index">
+                            <span class="room-row__icon" aria-hidden="true">
                                 @if (room.HasPassword)
                                 {
-                                    <span class="lock" title="Şifreli oda">▣</span>
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg>
                                 }
+                                else
+                                {
+                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m11 5-6 5H2v4h3l6 5V5Zm4 3a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" /></svg>
+                                }
+                            </span>
+                            <div class="room-info">
+                                <div class="room-name">
+                                    @if (room.IsPermanent)
+                                    {
+                                        <span class="pin" role="img" aria-label="Kalıcı oda" title="Kalıcı oda"></span>
+                                    }
+                                    <span>@room.Name</span>
+                                    @if (room.HasPassword)
+                                    {
+                                        <span class="lock" title="Şifreli oda">Şifreli</span>
+                                    }
+                                </div>
+                                <div class="room-count">@room.Users.Count kişi</div>
                             </div>
-                            <div class="room-count">@room.Users.Count kişi</div>
-                        </div>
-                        <a class="join-link" asp-action="Login" asp-controller="Chat" asp-route-roomCode="@room.Code">Odaya katıl ↗</a>
-                    </div>
-                }
+                            <a class="join-link" asp-action="Login" asp-controller="Chat" asp-route-roomCode="@room.Code">Odaya katıl <span aria-hidden="true">→</span></a>
+                        </li>
+                    }
+                </ul>
             }
         </div>
     </div>

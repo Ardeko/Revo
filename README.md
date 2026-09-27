@@ -26,11 +26,17 @@ Eclipse arayüzü mevcut koyu uzay temasını siyah–gümüş yüzeyler, uygula
 
 Giriş, eski sürümdeki tam ekran hareketli duvar kâğıdı ve sağdaki sade form düzenini korur. Görünüm ayarlarında Eclipse, soyut İpek ve Sade arka planları seçilebilir. Hareketli katman yerel Canvas ile çizilir; en fazla 30 kare/saniye, sınırlı çizim çözünürlüğü, görünmeyen sekmede/ekran dışında duraklama ve azaltılmış hareket desteği vardır. Ayrı duvar kâğıdı hareketi anahtarı da bulunur. Mobil Ses alanı / Sohbet geçişi gelen gerçek mesajların okunmamış sayısını gösterir. Ayar başlığı ve kapatma düğmesi içerik kayarken sabit kalır.
 
+Katılımcı kartları bağlantı başına korunur ve yerinde güncellenir: katılan kart yaylanarak gelir, ayrılan kart solar, diğerleri yeni yerlerine kayar. Izgara boş alanı ölçüp kart boyutunu kişi sayısına göre seçer. Konuşan kişinin halkası ve beş çubuklu göstergesi ses seviyesini izler; aynı seviye kamera karesini ve odada konuşuldukça duvar kâğıdının parıltısını da etkiler. Her kişinin avatar rengi adından türetilir, ızgarada ve sohbette aynı kalır. Hareketi azalt seçeneği ve sistem tercihi bu hareketlerin tamamını durdurur, durum renkleri görünür kalır.
+
 Görselin dosyası ve üretim istemi: [Eclipse asset notları](wwwroot/img/atmosphere/ASSET-NOTES.md).
 
 ## Ses davranışı
 
 - RNNoise, 48 kHz AudioWorklet hattında çalışır. Kullanılabilir değilse tarayıcının gürültü engellemesine geri dönülür; aktif işlem durumu ayarlarda gösterilir.
+- RNNoise her 10 ms için bir konuşma olasılığı üretir; ses kapısı bunu enerji eşiğiyle birlikte kullanır. Gürültü engelleme açıkken eşiği geçen ama konuşma sayılmayan sesler iletilmez. RNNoise çalışmıyorsa kapı yalnızca eşiğe bakar; eşik 0 filtreyi kapatır. Ayarlardaki seviye göstergesi eşik çizgisini ve sesin iletilip iletilmediğini gösterir.
+- İletim kalitesi Standart 48, Yüksek 64 (varsayılan) veya Stüdyo 128 kbps Opus olabilir; değişiklik bağlantı yenilenmeden uygulanır. Her istemci 128 kbps'ye kadar alabildiğini bildirir, gönderilen kaliteyi gönderen seçer.
+- Destekleyen tarayıcılarda Opus RED (RFC 2198) otomatik seçilir: her paket bir önceki çerçevenin yedeğini taşır, tek paket kayıpları duyulmadan kurtarılır. Ses bant genişliği yaklaşık iki katına çıkar (varsayılanda katılımcı başına ~105–110 kbps yukarı yön; mesh yapıda katılımcı sayısıyla çarpılır).
+- Katılma, ayrılma, mikrofon ve kulaklık değişiklikleri kısa bildirim sesleriyle onaylanır; ayarlardaki "Arayüz sesleri" ile kapatılabilir.
 - Yankı iptali, otomatik kazanç, mikrofon kazancı, giriş hassasiyeti, bas-konuş, giriş/çıkış aygıtı ve dinleme seviyesi ayrı ayarlardır.
 - Mikrofon testi kulaklıkla kullanılmalıdır. Seçilen çıkış aygıtını değiştirmek tarayıcının `setSinkId` desteğine bağlıdır.
 - Bas-konuş ve klavye kısayolları uygulama odaktayken çalışır; sistem genelinde kısayol değildir.

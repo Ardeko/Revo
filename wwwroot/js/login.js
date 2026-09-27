@@ -2,13 +2,17 @@
     'use strict';
     const username = document.getElementById('usernameInput');
     const tabs = [...document.querySelectorAll('.mode-tab')];
+    const tabList = document.querySelector('.modes');
     const forms = { public: document.getElementById('publicRoomForm'), join: document.getElementById('joinForm'), create: document.getElementById('createForm') };
     let mode = tabs.find(tab => tab.classList.contains('active'))?.dataset.mode || 'public';
+    // The rooms page offers "Oda oluştur" as /Chat/Login#create.
+    if (location.hash === '#create' && forms.create) mode = 'create';
     const read = (store, key) => { try { return store.getItem(key); } catch { return null; } };
     const write = (store, key, value) => { try { if (value) store.setItem(key, value); else store.removeItem(key); } catch { /* private mode */ } };
     function choose(next, focus = false) {
         mode = next;
         tabs.forEach(tab => { const on = tab.dataset.mode === mode; tab.classList.toggle('active', on); tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1; });
+        tabList?.style.setProperty('--tab', String(tabs.findIndex(tab => tab.dataset.mode === mode)));
         Object.entries(forms).forEach(([name, form]) => { form.classList.toggle('active', name === mode); form.hidden = name !== mode; });
         if (focus) tabs.find(tab => tab.dataset.mode === mode).focus();
     }
@@ -30,6 +34,7 @@
     }
     function invalid(input, text) {
         clear(input);
+        void input.offsetWidth; // restart the shake on a repeated attempt
         input.setAttribute('aria-invalid', 'true');
         const note = document.createElement('p'); note.className = 'field-note'; note.textContent = text; note.setAttribute('role', 'alert');
         input.closest('.field-group').append(note); input.focus();
