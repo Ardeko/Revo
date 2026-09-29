@@ -190,8 +190,8 @@ window.addEventListener("unhandledrejection", function (e) {
     const noiseSuppressCheck = document.getElementById("noiseSuppressCheck");
 
     const ICON = {
-        micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 9v3a3 3 0 0 0 5.1 2.1"/><path d="M15 5.1V4a3 3 0 0 0-5.8-1"/><path d="M12 19v4"/><path d="M8 23h8"/><path d="M19 10v2a7 7 0 0 1-1.3 4.1"/><path d="M5 10v2a7 7 0 0 0 11 5.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
-        deafen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 14v-2a9 9 0 0 1 16.5-5"/><path d="M21 12v2"/><path d="M21 16v2a2 2 0 0 1-2 2h-1v-4"/><path d="M3 16v2a2 2 0 0 0 2 2h1v-6H5"/><line x1="3" y1="3" x2="21" y2="21"/></svg>',
+        micOff: '<svg class="is-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 9v3a3 3 0 0 0 5.1 2.1"/><path d="M15 5.1V4a3 3 0 0 0-5.8-1"/><path d="M12 19v4"/><path d="M8 23h8"/><path d="M19 10v2a7 7 0 0 1-1.3 4.1"/><path d="M5 10v2a7 7 0 0 0 11 5.2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>',
+        deafen: '<svg class="is-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 14v-2a9 9 0 0 1 16.5-5"/><path d="M21 12v2"/><path d="M21 16v2a2 2 0 0 1-2 2h-1v-4"/><path d="M3 16v2a2 2 0 0 0 2 2h1v-6H5"/><line x1="3" y1="3" x2="21" y2="21"/></svg>',
         cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14"/></svg>',
         screen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="4" width="20" height="13"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>',
     };
