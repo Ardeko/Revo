@@ -1379,7 +1379,8 @@ window.addEventListener("unhandledrejection", function (e) {
     }
 
     // One animation loop eases every voice level and writes it as --level on the
-    // card, camera tile and (for you) the console avatar. CSS turns it into the
+    // card, camera tile and (for you) the console, where the avatar and the
+    // microphone glyph read it. CSS turns it into the
     // halo and equaliser, so a level change costs a single style write.
     const levelVisuals = new Map();
     let levelFrame = 0;
@@ -1405,7 +1406,7 @@ window.addEventListener("unhandledrejection", function (e) {
             const text = visual.value.toFixed(3);
             participantRows.get(connectionId)?.style.setProperty("--level", text);
             document.getElementById("cam-" + connectionId)?.style.setProperty("--level", text);
-            if (connectionId === "__self__") document.getElementById("selfChip")?.style.setProperty("--level", text);
+            if (connectionId === "__self__") document.querySelector(".console")?.style.setProperty("--level", text);
         }
         // The loudest voice in the room gently lights the wallpaper.
         let peak = 0;
