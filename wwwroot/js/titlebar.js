@@ -1,4 +1,4 @@
-// ===================== REVO — Custom Title Bar (Photino) =====================
+// ===================== Ardio — Custom Title Bar (Photino) =====================
 // Photino'nun WebView2 altyapısı Electron'daki "-webkit-app-region: drag"
 // özelliğini desteklemiyor, bu yüzden sürükleme Program.cs tarafındaki Win32
 // ReleaseCapture/SendMessage (WM_NCLBUTTONDOWN + HTCAPTION) hilesiyle yapılıyor.
@@ -6,7 +6,7 @@
 (function () {
     "use strict";
 
-    var DESKTOP_FLAG = "revo:isDesktop";
+    var DESKTOP_FLAG = "ardio:isDesktop";
 
     // ---- Masaüstü tespiti ----
     // Eski sürüm yalnızca DOMContentLoaded anında window.external.sendMessage'a
@@ -55,7 +55,7 @@
     var ICON_RESTORE = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" fill="none" stroke="currentColor" stroke-width="1"/><path d="M2.5 2.5V0.5H9.5V7.5H7.5" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
 
     function init() {
-        var bar = document.querySelector(".revo-titlebar");
+        var bar = document.querySelector(".ardio-titlebar");
         if (!bar) return;
 
         if (!isDesktopHost()) {
@@ -68,10 +68,10 @@
 
         bar.hidden = false;
 
-        var dragArea = bar.querySelector(".revo-titlebar__drag");
-        var minBtn = bar.querySelector(".revo-titlebar__btn--minimize");
-        var maxBtn = bar.querySelector(".revo-titlebar__btn--maximize");
-        var closeBtn = bar.querySelector(".revo-titlebar__btn--close");
+        var dragArea = bar.querySelector(".ardio-titlebar__drag");
+        var minBtn = bar.querySelector(".ardio-titlebar__btn--minimize");
+        var maxBtn = bar.querySelector(".ardio-titlebar__btn--maximize");
+        var closeBtn = bar.querySelector(".ardio-titlebar__btn--close");
 
         if (dragArea) {
             dragArea.addEventListener("mousedown", function (e) {

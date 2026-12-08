@@ -3,18 +3,18 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using Microsoft.AspNetCore.SignalR;
 using Photino.NET;
-using RevoApp.Hubs;
-using RevoApp.Services;
+using ArdioApp.Hubs;
+using ArdioApp.Services;
 
 // ============================================================================
-// REVO iki farklı şekilde çalışır:
+// Ardio iki farklı şekilde çalışır:
 //
 //   SUNUCU MODU  — Render'daki (ya da herhangi bir sunucudaki) kopya. Kestrel'i
 //                  başlatır, sayfaları ve /chatHub'ı servis eder. Odalar,
 //                  katılımcılar ve WebRTC sinyalleşmesi BURADA yaşar.
 //
 //   MASAÜSTÜ MODU — Kullanıcının indirdiği .exe. Kendi sunucusunu ÇALIŞTIRMAZ;
-//                  sadece uzaktaki REVO sunucusuna bakan bir pencere açar.
+//                  sadece uzaktaki Ardio sunucusuna bakan bir pencere açar.
 //
 // Eskiden .exe kendi içinde Kestrel'i 127.0.0.1'de başlatıyordu. Bu, herkesin
 // kendi bilgisayarındaki ayrı bir sunucuya bağlanması demekti — iki kişi .exe'yi
@@ -36,7 +36,7 @@ const string DefaultServerUrl = "https://ardekostudios.xyz";
 //     masaüstü moduna düşme riski vardı.
 var isServerMode = args.Contains("--web") || !OperatingSystem.IsWindows();
 
-// Test için: REVO.exe --server=http://localhost:5000
+// Test için: Ardio.exe --server=http://localhost:5000
 // (kendi makinendeki sunucuya bağlanmak istersen)
 var serverUrl = args
     .FirstOrDefault(a => a.StartsWith("--server=", StringComparison.OrdinalIgnoreCase))
@@ -139,11 +139,11 @@ static void RunDesktopClient(string serverUrl)
     // Console.WriteLine'larımızı değil, Photino'nun kendi loglamasını ve
     // yakalanmamış bir istisnanın stack trace'ini de görünmez yapıyor.
     // Tüm konsol çıktısını bir log dosyasına yönlendiriyoruz.
-    var logPath = Path.Combine(Path.GetTempPath(), "revo-debug.log");
+    var logPath = Path.Combine(Path.GetTempPath(), "ardio-debug.log");
     var logWriter = new StreamWriter(logPath, append: false) { AutoFlush = true };
     Console.SetOut(logWriter);
     Console.SetError(logWriter);
-    Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] REVO masaüstü istemcisi başlıyor. Sunucu: {serverUrl}");
+    Console.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] Ardio masaüstü istemcisi başlıyor. Sunucu: {serverUrl}");
 
     try
     {
@@ -168,7 +168,7 @@ static void RunDesktopClient(string serverUrl)
             {
                 var windowBuilder = new PhotinoWindow()
                     .SetLogVerbosity(2)
-                    .SetTitle("REVO")
+                    .SetTitle("Ardio")
                     // Mikrofon / ekran paylaşımı izin isteklerini otomatik onayla.
                     // WebView2 normalde her seferinde bir izin balonu gösteriyor;
                     // chromeless pencerede bu balon garip duruyor ve bazı
@@ -281,8 +281,8 @@ static void RunDesktopClient(string serverUrl)
         {
             MessageBox(
                 IntPtr.Zero,
-                $"REVO başlatılamadı:\n\n{ex.Message}\n\nDetaylı log: {logPath}",
-                "REVO - Başlatma Hatası",
+                $"Ardio başlatılamadı:\n\n{ex.Message}\n\nDetaylı log: {logPath}",
+                "Ardio - Başlatma Hatası",
                 0x10);
         }
     }

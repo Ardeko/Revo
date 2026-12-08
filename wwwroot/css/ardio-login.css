@@ -1,4 +1,4 @@
-/* REVO entry: one form, monochrome surfaces, a living backdrop. */
+/* Ardio entry: one form, monochrome surfaces, a living backdrop. */
 :root {
     color-scheme: dark;
     --bg: #08090b;
@@ -34,7 +34,7 @@ button svg { pointer-events: none; }
     background:
         linear-gradient(90deg, rgba(8, 9, 11, 0) 10%, rgba(8, 9, 11, .2) 45%, rgba(8, 9, 11, .96) 74%),
         linear-gradient(0deg, #08090b 0%, rgba(8, 9, 11, 0) 28%, rgba(8, 9, 11, .13) 72%, rgba(8, 9, 11, .8)),
-        url('/img/atmosphere/revo-eclipse.png') 75% 50% / cover;
+        url('/img/atmosphere/ardio-eclipse.png') 75% 50% / cover;
     --ambient-scene-opacity: .58;
     animation: fade-in 1.2s var(--ease-out) both;
 }
@@ -153,7 +153,7 @@ html[data-wallpaper=plain] .ambient-scene__canvas { display: none !important; }
     .entry-card { max-width: 410px; padding: 28px 20px; border: 1px solid rgba(255, 255, 255, .09); border-radius: 18px; background: rgba(10, 13, 18, .8); backdrop-filter: blur(16px); animation: rise-in .8s .1s var(--ease-out) both; }
     .entry-heading h1 { margin: 13px 0; font-size: 31px; }
     .entry-heading > p { margin-bottom: 28px; font-size: 12px; }
-    .login-backdrop { opacity: .6; background: linear-gradient(0deg, #08090b 5%, rgba(8, 9, 11, .33) 60%, rgba(8, 9, 11, .6)), url('/img/atmosphere/revo-eclipse.png') 54% 0 / auto 85vh no-repeat; --ambient-scene-opacity: .5; }
+    .login-backdrop { opacity: .6; background: linear-gradient(0deg, #08090b 5%, rgba(8, 9, 11, .33) 60%, rgba(8, 9, 11, .6)), url('/img/atmosphere/ardio-eclipse.png') 54% 0 / auto 85vh no-repeat; --ambient-scene-opacity: .5; }
     .login-backdrop::after { background: linear-gradient(0deg, #08090b, transparent 80%); }
     .login-footer { flex-wrap: wrap; gap: 12px; padding: 18px 0; font-size: 9.5px; }
     .login-footer p { order: 3; width: 100%; font-size: 8.5px; line-height: 1.7; }

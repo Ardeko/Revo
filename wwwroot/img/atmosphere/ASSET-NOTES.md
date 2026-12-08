@@ -1,9 +1,9 @@
-# REVO Eclipse
+# Ardio Eclipse
 
-`revo-eclipse.png` is the original background created for REVO's voice room, entry and room browser. It is served locally; no remote image service is required at runtime.
+`ardio-eclipse.png` is the original background created for Ardio's voice room, entry and room browser. It is served locally; no remote image service is required at runtime.
 
 - Mode: new image generation with the built-in `image_gen` tool (imagegen skill).
-- Output: `wwwroot/img/atmosphere/revo-eclipse.png`, 1672 × 941 PNG.
+- Output: `wwwroot/img/atmosphere/ardio-eclipse.png`, 1672 × 941 PNG.
 - UI, icons, typography, gradients and interaction states are implemented in HTML, CSS and SVG; they are not baked into the image.
 - Animated accents for Eclipse and the alternative Silk wallpaper are rendered locally by `wwwroot/js/ambient-scene.js`. They are code-native Canvas graphics, with reduced-motion and visibility handling; no video download is required. Users can also select Plain or freeze wallpaper movement in Appearance settings.
 

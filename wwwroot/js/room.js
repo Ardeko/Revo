@@ -1,6 +1,6 @@
-/* REVO: SignalR + WebRTC, local RNNoise and audio-thread voice activity. */
+/* Ardio: SignalR + WebRTC, local RNNoise and audio-thread voice activity. */
 
-function revoFatal(label, detail) {
+function ardioFatal(label, detail) {
     console.error(label, detail);
     var box = document.getElementById("messagesList");
     if (!box) return;
@@ -14,22 +14,22 @@ function revoFatal(label, detail) {
 }
 
 window.addEventListener("error", function (e) {
-    revoFatal("Betik hatası", (e.message || "bilinmiyor") + " — " + (e.filename || "?") + ":" + (e.lineno || 0));
+    ardioFatal("Betik hatası", (e.message || "bilinmiyor") + " — " + (e.filename || "?") + ":" + (e.lineno || 0));
 });
 
 window.addEventListener("unhandledrejection", function (e) {
-    revoFatal("İşlenmemiş hata", (e.reason && e.reason.message) || String(e.reason));
+    ardioFatal("İşlenmemiş hata", (e.reason && e.reason.message) || String(e.reason));
 });
 
 (function () {
     "use strict";
 
-    const boot = window.REVO_BOOT || {};
+    const boot = window.Ardio_BOOT || {};
     const currentUsername = boot.username || "Misafir";
     let currentRoomCode = boot.roomCode || "";
     let currentRoomName = boot.roomName || currentRoomCode;
     const currentRoomPassword = boot.roomPassword || null;
-    const currentAvatarUrl = sessionStorage.getItem("revoAvatar") || null;
+    const currentAvatarUrl = sessionStorage.getItem("ardioAvatar") || null;
 
     let configuration = {
         iceServers: [{ urls: "stun:stun.cloudflare.com:3478" }],
@@ -50,18 +50,18 @@ window.addEventListener("unhandledrejection", function (e) {
     })();
 
     const STORE = {
-        devices: "revo_devices",
-        ptt: "revo_ptt_key",
-        micMode: "revo_mic_mode",
-        vad: "revo_vad",
-        master: "revo_master_vol",
-        echo: "revo_echo",
-        agc: "revo_agc",
-        sfx: "revo_sfx",
-        ns: "revo_ns",
-        inputGain: "revo_input_gain",
-        cameraQuality: "revo_camera_quality",
-        audioQuality: "revo_audio_quality",
+        devices: "ardio_devices",
+        ptt: "ardio_ptt_key",
+        micMode: "ardio_mic_mode",
+        vad: "ardio_vad",
+        master: "ardio_master_vol",
+        echo: "ardio_echo",
+        agc: "ardio_agc",
+        sfx: "ardio_sfx",
+        ns: "ardio_ns",
+        inputGain: "ardio_input_gain",
+        cameraQuality: "ardio_camera_quality",
+        audioQuality: "ardio_audio_quality",
     };
 
     function readStore(key, fallback) {
@@ -377,7 +377,7 @@ window.addEventListener("unhandledrejection", function (e) {
         if (nameEl) nameEl.textContent = title;
         const codeEl = document.getElementById("roomCodeText");
         if (codeEl) codeEl.textContent = currentRoomCode;
-        document.title = "REVO — " + title;
+        document.title = "Ardio — " + title;
     }
 
     function ensureSalonInvite() {
@@ -1413,7 +1413,7 @@ window.addEventListener("unhandledrejection", function (e) {
         for (const visual of levelVisuals.values()) peak = Math.max(peak, visual.value);
         if (Math.abs(peak - roomEnergy) >= 0.02 || (peak === 0 && roomEnergy !== 0)) {
             roomEnergy = peak;
-            window.RevoAmbientScene?.setEnergy(peak);
+            window.ArdioAmbientScene?.setEnergy(peak);
         }
         if (settling && !document.hidden) levelFrame = requestAnimationFrame(drawLevels);
     }
@@ -2705,7 +2705,7 @@ window.addEventListener("unhandledrejection", function (e) {
         const avatarUrl = isSelf ? currentAvatarUrl : (participants.get(senderConnectionId)?.avatarUrl || null);
         const pinned = chatPinnedToBottom;
         appendChatMessage(user, message, avatarUrl, { id: senderConnectionId, self: isSelf });
-        document.dispatchEvent(new CustomEvent("revo:message", { detail: { self: isSelf } }));
+        document.dispatchEvent(new CustomEvent("ardio:message", { detail: { self: isSelf } }));
         if (!isSelf && !pinned && mentionIn(message)) {
             document.getElementById("jumpLatest").classList.add("is-visible");
         }

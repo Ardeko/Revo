@@ -110,7 +110,7 @@ export async function createAudioPipeline(rawStream, options = {}) {
         if (ctx.audioWorklet && typeof AudioWorkletNode !== "undefined") {
             try {
                 await ctx.audioWorklet.addModule("/js/audio/voice-gate.js");
-                gate = new AudioWorkletNode(ctx, "revo-voice-gate", { outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
+                gate = new AudioWorkletNode(ctx, "ardio-voice-gate", { outputChannelCount: [1], channelCount: 1, channelCountMode: "explicit" });
                 gate.port.onmessage = ({ data }) => { if (!closed && data?.type === "level") onLevel(data.level, data.open, data.voice); };
                 nodes.push(gate);
             } catch (error) { console.warn("Ses etkinliği işleme kullanılamıyor:", error); }

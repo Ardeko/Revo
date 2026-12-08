@@ -1,13 +1,13 @@
 /*
- * REVO ambient artwork. No dependency, no media permissions, no network traffic.
+ * Ardio ambient artwork. No dependency, no media permissions, no network traffic.
  * Mount: <div data-ambient-scene="silk" aria-hidden="true"></div>
  * The host must be positioned and have a size. "eclipse" adds orbital accents.
- * Call RevoAmbientScene.refresh() after inserting another host dynamically.
+ * Call ArdioAmbientScene.refresh() after inserting another host dynamically.
  */
 (() => {
     'use strict';
 
-    if (window.RevoAmbientScene) return;
+    if (window.ArdioAmbientScene) return;
 
     const FRAME_MS = 1000 / 30;
     const TAU = Math.PI * 2;
@@ -329,7 +329,7 @@
         energyTarget = Math.max(0, Math.min(1, Number(value) || 0));
     }
 
-    window.RevoAmbientScene = Object.freeze({ refresh, destroy, setEnergy });
+    window.ArdioAmbientScene = Object.freeze({ refresh, destroy, setEnergy });
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', refresh, {
             once: true, signal: lifecycle.signal

@@ -1,7 +1,7 @@
 /* Audio-thread voice gate and peak protection. No UI timers or per-frame allocation. */
 
 // RNNoise, when it runs in the same AudioContext, publishes the speech
-// probability of its latest 10 ms frame in globalThis.revoVoiceActivity.
+// probability of its latest 10 ms frame in globalThis.ardioVoiceActivity.
 // Energy alone opens the gate for any residue loud enough to cross the
 // threshold, most often at the low thresholds people pick to keep word
 // onsets. Also requiring recent speech keeps that residue out whenever RNNoise
@@ -13,7 +13,7 @@ const VOICE_SMOOTHING = 0.35; // per RNNoise frame, about a 23 ms time constant
 const VOICE_HOLD_SECONDS = 0.08; // bridges single-frame dips inside a word
 const VOICE_STALE_SAMPLES = 4800; // 100 ms without updates: RNNoise is not running
 
-class RevoVoiceGate extends AudioWorkletProcessor {
+class ArdioVoiceGate extends AudioWorkletProcessor {
     constructor() {
         super();
         this.threshold = 0.06;
@@ -54,7 +54,7 @@ class RevoVoiceGate extends AudioWorkletProcessor {
 
     // true: speech is likely, false: RNNoise hears no speech, null: no RNNoise.
     speechLikely(length) {
-        const activity = globalThis.revoVoiceActivity;
+        const activity = globalThis.ardioVoiceActivity;
         const now = globalThis.currentFrame;
         if (!activity || typeof now !== "number" || !(now - activity.frame <= VOICE_STALE_SAMPLES)) {
             this.voiceKnown = false;
@@ -158,4 +158,4 @@ class RevoVoiceGate extends AudioWorkletProcessor {
     }
 }
 
-registerProcessor("revo-voice-gate", RevoVoiceGate);
+registerProcessor("ardio-voice-gate", ArdioVoiceGate);

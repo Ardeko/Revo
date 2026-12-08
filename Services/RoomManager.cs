@@ -1,10 +1,10 @@
 using System.Security.Cryptography;
 using Microsoft.AspNetCore.SignalR;
-using RevoApp.Helpers;
-using RevoApp.Hubs;
-using RevoApp.Models;
+using ArdioApp.Helpers;
+using ArdioApp.Hubs;
+using ArdioApp.Models;
 
-namespace RevoApp.Services;
+namespace ArdioApp.Services;
 
 // Membership and the initial peer snapshot change together, so concurrent
 // joins cannot both start a WebRTC offer for the same pair of participants.

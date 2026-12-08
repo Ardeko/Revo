@@ -63,9 +63,9 @@ test('local assets, invite, chat, audio settings and keyboard navigation', async
     }
     const room = await enter(page, 'Arda');
     expect(room).toBeTruthy();
-    await page.locator('#messageInput').fill('Merhaba REVO! <script>alert(1)</script>');
+    await page.locator('#messageInput').fill('Merhaba Ardio! <script>alert(1)</script>');
     await page.locator('#messageForm button[type=submit]').click();
-    await expect(page.locator('#messagesList')).toContainText('Merhaba REVO! <script>alert(1)</script>');
+    await expect(page.locator('#messagesList')).toContainText('Merhaba Ardio! <script>alert(1)</script>');
     await expect(page.locator('#messagesList script')).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath('room-desktop.png'), fullPage: true });
 
@@ -75,7 +75,7 @@ test('local assets, invite, chat, audio settings and keyboard navigation', async
     await expect(page.locator('#settingsOverlay')).toHaveCSS('opacity', '1');
     await page.screenshot({ path: testInfo.outputPath('settings-desktop.png'), fullPage: true });
     await page.locator('#masterVolume').fill('0');
-    await expect.poll(() => page.evaluate(() => localStorage.getItem('revo_master_vol'))).toBe('0');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('ardio_master_vol'))).toBe('0');
     await page.keyboard.press('Escape');
     await expect(page.locator('#settingsOverlay')).toBeHidden();
     await expect(page.locator('#settingsButton')).toBeFocused();
@@ -223,7 +223,7 @@ test('password room survives refresh and rejects an incorrect password', async (
     await page.goto('/Chat/Login');
     await page.locator('#usernameInput').fill('Kurucu');
     await page.locator('.mode-tab[data-mode=create]').click();
-    await page.locator('#createForm input[name=password]').fill('revo-test-password');
+    await page.locator('#createForm input[name=password]').fill('ardio-test-password');
     await page.locator('#createForm button[type=submit]').click();
     await expect(page.locator('#statusDot')).toHaveClass(/connected/);
     const room = (await page.locator('#roomCodeText').textContent()).trim();

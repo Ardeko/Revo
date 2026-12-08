@@ -1,23 +1,23 @@
 :root {
-  --revo-cursor-primary: #ffffff;
-  --revo-cursor-secondary: rgba(255, 255, 255, 0.42);
+  --ardio-cursor-primary: #ffffff;
+  --ardio-cursor-secondary: rgba(255, 255, 255, 0.42);
 }
 
-body.revo-cursor-active,
-body.revo-cursor-active * {
+body.ardio-cursor-active,
+body.ardio-cursor-active * {
   cursor: none !important;
 }
 
-body.revo-cursor-active iframe,
-body.revo-cursor-active input,
-body.revo-cursor-active textarea,
-body.revo-cursor-active select,
-body.revo-cursor-active button,
-body.revo-cursor-active a {
+body.ardio-cursor-active iframe,
+body.ardio-cursor-active input,
+body.ardio-cursor-active textarea,
+body.ardio-cursor-active select,
+body.ardio-cursor-active button,
+body.ardio-cursor-active a {
   cursor: none !important;
 }
 
-#revo-cursor-canvas {
+#ardio-cursor-canvas {
   position: fixed;
   top: 0;
   left: 0;

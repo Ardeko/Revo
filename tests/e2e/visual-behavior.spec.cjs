@@ -60,11 +60,11 @@ async function expectWallpaper(page, mode, host) {
     const canvas = artwork.locator('canvas');
     if (mode === 'plain') {
         await expect(canvas).toBeHidden();
-        await expect(artwork).not.toHaveCSS('background-image', /revo-eclipse\.png/);
+        await expect(artwork).not.toHaveCSS('background-image', /ardio-eclipse\.png/);
     } else {
         await expect(canvas).toBeVisible();
-        if (mode === 'eclipse') await expect(artwork).toHaveCSS('background-image', /revo-eclipse\.png/);
-        else await expect(artwork).not.toHaveCSS('background-image', /revo-eclipse\.png/);
+        if (mode === 'eclipse') await expect(artwork).toHaveCSS('background-image', /ardio-eclipse\.png/);
+        else await expect(artwork).not.toHaveCSS('background-image', /ardio-eclipse\.png/);
     }
 }
 

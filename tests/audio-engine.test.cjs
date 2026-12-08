@@ -13,7 +13,7 @@ function createGate(scope = {}) {
     const context = {
         sampleRate: 48000,
         AudioWorkletProcessor: class { constructor() { this.port = { postMessage: message => messages.push(message) }; } },
-        registerProcessor(name, type) { assert.equal(name, 'revo-voice-gate'); Processor = type; },
+        registerProcessor(name, type) { assert.equal(name, 'ardio-voice-gate'); Processor = type; },
         ...scope,
     };
     vm.runInNewContext(fs.readFileSync(path.resolve(__dirname, '../wwwroot/js/audio/voice-gate.js'), 'utf8'), context);
@@ -45,7 +45,7 @@ test('voice gate suppresses low noise, opens for speech and holds syllable endin
 
 test('RNNoise speech probability keeps residual noise out and still opens for speech', () => {
     const activity = { probability: 0.02, sequence: 0, frame: 0 };
-    const gate = createGate({ revoVoiceActivity: activity, currentFrame: 0 });
+    const gate = createGate({ ardioVoiceActivity: activity, currentFrame: 0 });
     // RNNoise publishes a new probability every 10 ms, roughly every fourth block.
     let block = 0;
     const publish = probability => () => {
@@ -65,7 +65,7 @@ test('RNNoise speech probability keeps residual noise out and still opens for sp
 
 test('voice gate falls back to energy when RNNoise stops publishing', () => {
     const activity = { probability: 0.02, sequence: 1, frame: 0 };
-    const gate = createGate({ revoVoiceActivity: activity, currentFrame: 0 });
+    const gate = createGate({ ardioVoiceActivity: activity, currentFrame: 0 });
     assert.equal(gate.frame(0.05, 20).every(value => value === 0), true);
     // After 100 ms without updates the probability is stale and no longer vetoes.
     assert.ok(gate.frame(0.05, 40).at(-1) > 0.045);
@@ -296,7 +296,7 @@ test('either order of runtime denoiser and gate failure preserves the outgoing g
         const pipeline = await createAudioPipeline(new FakeStream([new FakeTrack({ supportsNoise: true })]), {
             onLevel: (level, open) => readings.push({ level, open }),
         });
-        const gate = FakeWorkletNode.nodes.find(node => node.name === 'revo-voice-gate');
+        const gate = FakeWorkletNode.nodes.find(node => node.name === 'ardio-voice-gate');
         const denoiser = FakeWorkletNode.nodes.find(node => node.name.includes('/rnnoise'));
         await (gateFirst ? gate : denoiser).fail();
         await (gateFirst ? denoiser : gate).fail();

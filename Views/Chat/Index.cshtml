@@ -8,29 +8,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080b" />
-    <title>REVO — Oda</title>
+    <title>Ardio — Oda</title>
     <link rel="icon" type="image/png" href="~/favicon.ico" />
+    <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/css/revo-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/revo-eclipse.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-eclipse.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ambient-scene.css" asp-append-version="true" />
 </head>
 <body class="room-app">
     <div class="ambient-background" aria-hidden="true"></div>
-    <div class="revo-titlebar">
-        <div class="revo-titlebar__drag">
-            <span class="revo-titlebar__logo" aria-hidden="true"></span>
-            <span class="revo-titlebar__title">REVO</span>
+    <div class="ardio-titlebar">
+        <div class="ardio-titlebar__drag">
+            <span class="ardio-titlebar__logo" aria-hidden="true"></span>
+            <span class="ardio-titlebar__title">Ardio</span>
         </div>
-        <div class="revo-titlebar__controls">
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--minimize" aria-label="Küçült">
+        <div class="ardio-titlebar__controls">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--minimize" aria-label="Küçült">
                 <svg viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1" fill="currentColor" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--maximize" aria-label="Büyüt / Geri Yükle">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--maximize" aria-label="Büyüt / Geri Yükle">
                 <svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--close" aria-label="Kapat">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--close" aria-label="Kapat">
                 <svg viewBox="0 0 12 12">
                     <line x1="1" y1="1" x2="11" y2="11" stroke="currentColor" stroke-width="1.2" />
                     <line x1="11" y1="1" x2="1" y2="11" stroke="currentColor" stroke-width="1.2" />
@@ -42,7 +43,7 @@
     <div class="app">
         <header class="topbar">
             <div class="topbar__brand">
-                <a class="wordmark" href="/Chat/Rooms" aria-label="REVO odalarına dön"><svg class="brand-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6"/></svg> revo<span class="wordmark__dot">.</span></a>
+                <a class="wordmark" href="/Chat/Rooms" aria-label="Ardio odalarına dön"><svg class="brand-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6"/></svg> ardio<span class="wordmark__dot">.</span></a>
                 <span class="topbar__rule" aria-hidden="true"></span>
                 <div class="channel"><span class="eyebrow">SES ODASI</span><h1 class="channel__name" id="roomDisplayName">@((string)(ViewBag.RoomName ?? ViewBag.RoomCode ?? "Oda"))</h1></div>
                 <button type="button" class="room-code-badge" id="roomCodeBadge" title="Davet linkini kopyala">
@@ -89,7 +90,7 @@
             <div class="room-side" id="roomSide">
                 <section class="panel participants-panel" id="salon">
                     <div class="lounge-nav"><a class="sidebar-back" href="/Chat/Rooms"><span aria-hidden="true">←</span> Odalar</a><span>SİZİN ALANINIZ</span><span class="lounge-nav__live" aria-hidden="true"></span></div>
-                    <div class="room-hero"><div class="room-hero__atmosphere" data-ambient-scene="eclipse" aria-hidden="true"></div><div class="room-hero__content"><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h2>Aynı frekansta.</h2><p>Dünyanın sesi dışarıda kalsın.</p></div><span class="room-hero__coordinate" aria-hidden="true">REVO / BİRLİKTE</span></div>
+                    <div class="room-hero"><div class="room-hero__atmosphere" data-ambient-scene="eclipse" aria-hidden="true"></div><div class="room-hero__content"><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h2>Aynı frekansta.</h2><p>Dünyanın sesi dışarıda kalsın.</p></div><span class="room-hero__coordinate" aria-hidden="true">Ardio / BİRLİKTE</span></div>
                     <div class="salon__head">
                         <h2 class="panel-title"><span class="section-mark" aria-hidden="true"></span> Ses alanı</h2>
                         <p class="salon__tagline" id="salonTagline">1 kişi</p>
@@ -260,7 +261,7 @@
                     <label class="field"><span>Mesaj boyutu <output id="chatFontSizeValue" for="chatFontSize">14 px</output></span><input type="range" id="chatFontSize" min="12" max="18" step="1" value="14" /></label>
                     <label class="check setting-toggle"><span><strong>Kompakt sohbet</strong><small>Mesajlar arasında daha az boşluk göster.</small></span><input type="checkbox" id="compactChatCheck" /></label>
                     <label class="check setting-toggle"><span><strong>Hareketi azalt</strong><small>Duvar kâğıdını, konuşma halkalarını ve arayüz geçişlerini durdur.</small></span><input type="checkbox" id="reduceMotionCheck" /></label>
-                    <div class="appearance-preview"><span class="preview-avatar">R</span><div><strong>revo <small>şimdi</small></strong><p>Burası tam sana göre.</p></div></div>
+                    <div class="appearance-preview"><span class="preview-avatar">R</span><div><strong>ardio <small>şimdi</small></strong><p>Burası tam sana göre.</p></div></div>
                     <p class="hint">Tercihlerin bu cihazda otomatik kaydedilir.</p>
                 </div>
             </section>
@@ -306,7 +307,7 @@
     <script src="~/lib/signalr/signalr.min.js" asp-append-version="true"></script>
     <script src="~/js/titlebar.js" asp-append-version="true"></script>
     <script>
-        window.REVO_BOOT = {
+        window.Ardio_BOOT = {
             username: @Html.Raw(System.Text.Json.JsonSerializer.Serialize(username)),
             roomCode: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.RoomCode ?? ""))),
             roomName: @Html.Raw(System.Text.Json.JsonSerializer.Serialize((string)(ViewBag.RoomName ?? ViewBag.RoomCode ?? ""))),

@@ -1,4 +1,4 @@
-/* REVO / ECLIPSE — cinematic artwork, quiet surfaces, clear voice state.
+/* Ardio / ECLIPSE — cinematic artwork, quiet surfaces, clear voice state.
    Sections: tokens · base · motion · shell · topbar · voice area · chat ·
    console · stage · sheets and settings · menus · rooms page · themes ·
    responsive. Voice level arrives from room.js as --level (0…1) on cards,
@@ -171,7 +171,7 @@ body.room-app::after {
     background:
         linear-gradient(90deg, rgba(7, 9, 12, .94) 0%, rgba(7, 9, 12, .55) 30%, rgba(7, 9, 12, 0) 60%),
         radial-gradient(80% 70% at 68% 38%, transparent 45%, rgba(7, 9, 12, .45)),
-        url('/img/atmosphere/revo-eclipse.png') 72% 28% / cover;
+        url('/img/atmosphere/ardio-eclipse.png') 72% 28% / cover;
     -webkit-mask-image: linear-gradient(180deg, #000 36%, rgba(0, 0, 0, .42) 66%, transparent 94%);
     mask-image: linear-gradient(180deg, #000 36%, rgba(0, 0, 0, .42) 66%, transparent 94%);
     --ambient-scene-opacity: .7;
@@ -672,7 +672,7 @@ input[type=range]:disabled { opacity: .4; cursor: not-allowed; }
 .wallpaper-choice strong { margin: 5px 6px 0; font-size: 12px; font-weight: 500; }
 .wallpaper-choice small { margin: 0 6px; font-size: 10.5px; color: var(--muted); }
 .wallpaper-swatch { display: block; height: 76px; border-radius: 7px; background: #0c1118; }
-.wallpaper-swatch--eclipse { background: url('/img/atmosphere/revo-eclipse.png') 63% 49% / cover; }
+.wallpaper-swatch--eclipse { background: url('/img/atmosphere/ardio-eclipse.png') 63% 49% / cover; }
 .wallpaper-swatch--silk { background: repeating-linear-gradient(145deg, transparent 0%, rgba(155, 169, 179, .09) 11%, rgba(221, 231, 238, .31) 12%, #151e2c 13%, transparent 20%), #111820; }
 .wallpaper-swatch--plain { background: linear-gradient(140deg, #252e3a, #10141b); }
 .appearance-preview { display: flex; align-items: center; gap: 15px; margin-top: 22px; padding: 18px; border-radius: 12px; border: 1px solid var(--line-2); background: #0f151d; }
@@ -723,7 +723,7 @@ input[type=range]:disabled { opacity: .4; cursor: not-allowed; }
 /* ---------- Rooms page ---------- */
 .rooms-page {
     min-height: 100dvh; padding: calc(var(--tb-height, 0px) + 56px) 40px 56px;
-    background: linear-gradient(0deg, #080b10 28%, rgba(8, 11, 16, .6)), url('/img/atmosphere/revo-eclipse.png') 50% 0 / cover fixed;
+    background: linear-gradient(0deg, #080b10 28%, rgba(8, 11, 16, .6)), url('/img/atmosphere/ardio-eclipse.png') 50% 0 / cover fixed;
 }
 .rooms-wrap { max-width: 1000px; margin: auto; }
 .rooms-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; margin-bottom: 34px; animation: rise-in .7s var(--ease-out) both; }

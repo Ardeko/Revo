@@ -1,4 +1,4 @@
-namespace RevoApp.Services;
+namespace ArdioApp.Services;
 
 public static class RoomInput
 {

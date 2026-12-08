@@ -1,7 +1,7 @@
 using System;
 using System.Security.Cryptography;
 
-namespace RevoApp.Helpers
+namespace ArdioApp.Helpers
 {
     // Oda şifreleri için basit ve bağımlılıksız bir hash mekanizması.
     // BCrypt/Identity paketi eklemeye gerek kalmasın diye .NET'in kendi

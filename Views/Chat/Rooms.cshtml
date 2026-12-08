@@ -1,4 +1,4 @@
-@model IReadOnlyList<RevoApp.Models.Room>
+@model IReadOnlyList<ArdioApp.Models.Room>
 @{
     Layout = null;
 }
@@ -8,27 +8,28 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080b" />
-    <title>REVO — Odalar</title>
+    <title>Ardio — Odalar</title>
     <link rel="icon" type="image/png" href="~/favicon.ico" />
+    <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/css/revo-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/revo-eclipse.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-eclipse.css" asp-append-version="true" />
 </head>
-<body class="revo-with-titlebar">
-    <div class="revo-titlebar">
-        <div class="revo-titlebar__drag">
-            <span class="revo-titlebar__logo" aria-hidden="true"></span>
-            <span class="revo-titlebar__title">REVO</span>
+<body class="ardio-with-titlebar">
+    <div class="ardio-titlebar">
+        <div class="ardio-titlebar__drag">
+            <span class="ardio-titlebar__logo" aria-hidden="true"></span>
+            <span class="ardio-titlebar__title">Ardio</span>
         </div>
-        <div class="revo-titlebar__controls">
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--minimize" aria-label="Küçült">
+        <div class="ardio-titlebar__controls">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--minimize" aria-label="Küçült">
                 <svg viewBox="0 0 12 12"><rect x="1" y="5.5" width="10" height="1" fill="currentColor" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--maximize" aria-label="Büyüt / Geri Yükle">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--maximize" aria-label="Büyüt / Geri Yükle">
                 <svg viewBox="0 0 12 12"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" stroke-width="1" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--close" aria-label="Kapat">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--close" aria-label="Kapat">
                 <svg viewBox="0 0 12 12">
                     <line x1="1" y1="1" x2="11" y2="11" stroke="currentColor" stroke-width="1.2" />
                     <line x1="11" y1="1" x2="1" y2="11" stroke="currentColor" stroke-width="1.2" />
@@ -40,7 +41,7 @@
     <div class="rooms-page">
         <div class="rooms-wrap">
             <header class="rooms-head">
-                <div><span class="eyebrow">REVO / BULUŞMA NOKTASI</span><h1>Frekansını bul.</h1><p class="rooms-intro">Bir odaya katıl. Sohbetin bir parçası ol.</p></div>
+                <div><span class="eyebrow">Ardio / BULUŞMA NOKTASI</span><h1>Frekansını bul.</h1><p class="rooms-intro">Bir odaya katıl. Sohbetin bir parçası ol.</p></div>
                 <a class="rooms-back" asp-action="Login" asp-controller="Chat"><span aria-hidden="true">←</span> Girişe dön</a>
             </header>
 

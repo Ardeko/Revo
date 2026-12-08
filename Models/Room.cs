@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 
-namespace RevoApp.Models
+namespace ArdioApp.Models
 {
     // Bir sohbet odasını temsil eder. Artık tek global oda yerine
     // her oda kendi kodu, kendi kullanıcı listesi ve (opsiyonel) şifresiyle

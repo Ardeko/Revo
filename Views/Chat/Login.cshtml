@@ -18,29 +18,30 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#11131d" />
-    <meta name="description" content="REVO ile arkadaşlarınla aynı odada buluş. Sesli sohbet, mesajlaşma ve ekran paylaşımı." />
-    <title>REVO — Birlikte, aynı frekansta</title>
+    <meta name="description" content="Ardio ile arkadaşlarınla aynı odada buluş. Sesli sohbet, mesajlaşma ve ekran paylaşımı." />
+    <title>Ardio — Birlikte, aynı frekansta</title>
     <link rel="icon" href="~/favicon.ico" />
+    <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
-    <link rel="stylesheet" href="~/css/revo-fonts.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
-    <link rel="stylesheet" href="~/css/revo-login.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-login.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ambient-scene.css" asp-append-version="true" />
 </head>
-<body class="revo-with-titlebar">
-    <div class="revo-titlebar">
-        <div class="revo-titlebar__drag">
-            <span class="revo-titlebar__logo" aria-hidden="true"></span>
-            <span class="revo-titlebar__title">REVO</span>
+<body class="ardio-with-titlebar">
+    <div class="ardio-titlebar">
+        <div class="ardio-titlebar__drag">
+            <span class="ardio-titlebar__logo" aria-hidden="true"></span>
+            <span class="ardio-titlebar__title">Ardio</span>
         </div>
-        <div class="revo-titlebar__controls">
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--minimize" aria-label="Küçült">
+        <div class="ardio-titlebar__controls">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--minimize" aria-label="Küçült">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10" stroke="currentColor" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--maximize" aria-label="Büyüt / Geri yükle">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--maximize" aria-label="Büyüt / Geri yükle">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><rect x="1.5" y="1.5" width="9" height="9" fill="none" stroke="currentColor" /></svg>
             </button>
-            <button type="button" class="revo-titlebar__btn revo-titlebar__btn--close" aria-label="Kapat">
+            <button type="button" class="ardio-titlebar__btn ardio-titlebar__btn--close" aria-label="Kapat">
                 <svg viewBox="0 0 12 12" aria-hidden="true"><path d="m1 1 10 10M11 1 1 11" stroke="currentColor" stroke-width="1.2" /></svg>
             </button>
         </div>
@@ -49,9 +50,9 @@
     <div class="login-shell">
         <div class="login-backdrop" data-ambient-scene="eclipse" aria-hidden="true"></div>
         <header class="login-nav">
-            <a class="brand" asp-action="Login" asp-controller="Chat" aria-label="REVO ana sayfa">
+            <a class="brand" asp-action="Login" asp-controller="Chat" aria-label="Ardio ana sayfa">
                 <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M6 18V10m5 12V6m6 14V8m5 9v-6" /></svg></span>
-                <span>revo<span class="brand__dot">.</span></span>
+                <span>ardio<span class="brand__dot">.</span></span>
             </a>
             <nav class="nav-actions" aria-label="Ana gezinme">
                 <a asp-action="Rooms" asp-controller="Chat">Odaları keşfet <span aria-hidden="true">↗</span></a>
@@ -60,7 +61,7 @@
         </header>
 
         <main class="login-main">
-            <div class="welcome" aria-hidden="true"><span class="welcome__rule"></span><p>Birlikte olmanın sesi.</p><span class="welcome__edition">REVO / HER AN BİRLİKTE</span></div>
+            <div class="welcome" aria-hidden="true"><span class="welcome__rule"></span><p>Birlikte olmanın sesi.</p><span class="welcome__edition">Ardio / HER AN BİRLİKTE</span></div>
 
             <section class="entry-card" aria-labelledby="entryTitle">
                 <div class="entry-heading">

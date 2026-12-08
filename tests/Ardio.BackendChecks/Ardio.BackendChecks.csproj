@@ -7,6 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../../RevoApp.csproj" />
+    <ProjectReference Include="../../ArdioApp.csproj" />
   </ItemGroup>
 </Project>

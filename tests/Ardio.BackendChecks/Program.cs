@@ -6,9 +6,9 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
-using RevoApp.Helpers;
-using RevoApp.Hubs;
-using RevoApp.Services;
+using ArdioApp.Helpers;
+using ArdioApp.Hubs;
+using ArdioApp.Services;
 
 var passed = 0;
 await Check("Room membership, moderator transfer, reconnect grace and expiry", () =>

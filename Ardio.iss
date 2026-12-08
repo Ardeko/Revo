@@ -1,5 +1,5 @@
 ; ============================================================================
-; REVO — Windows kurulum betiği (Inno Setup 6.3+)
+; Ardio — Windows kurulum betiği (Inno Setup 6.3+)
 ;
 ; Derlemek için:
 ;   1) Inno Setup 6'yı kur: https://jrsoftware.org/isdl.php
@@ -8,10 +8,10 @@
 ;   3) WebView2 önyükleyicisini indirip redist\ klasörüne koy:
 ;        https://developer.microsoft.com/microsoft-edge/webview2/
 ;   4) Bu dosyayı Inno Setup Compiler ile aç, Build > Compile
-;   5) Çıktı: installer\REVO-Setup.exe
+;   5) Çıktı: installer\Ardio-Setup.exe
 ;
 ; TASARIM NOTU
-; Inno'nun varsayılan sihirbazı gri, kutulu, 2005 görünümlü. REVO'nun kimliği
+; Inno'nun varsayılan sihirbazı gri, kutulu, 2005 görünümlü. Ardio'nun kimliği
 ; ise koyu zemin + sinyal/frekans dili. Aşağıdaki [Code] bölümü sihirbazın
 ; tamamını yeniden boyuyor ve imza öğesi olarak CANLI BİR SPEKTRUM çiziyor:
 ; kurulum sürerken dalga "tarama" yapıyor, kurulum bitince sabit bir desene
@@ -23,11 +23,11 @@
 ; eklenti ya da hazır kare dizisi gerekmiyor.
 ; ============================================================================
 
-#define MyAppName "REVO"
+#define MyAppName "Ardio"
 #define MyAppVersion "1.1.0"
 #define MyAppPublisher "Ardeko Studios"
 #define MyAppURL "https://ardekostudios.com"
-#define MyAppExeName "RevoApp.exe"
+#define MyAppExeName "ArdioApp.exe"
 
 ; ---------------------------------------------------------------------------
 ; GÜNCELLEME MANTIĞI
@@ -73,7 +73,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 OutputDir=installer
-OutputBaseFilename=REVO-Setup
+OutputBaseFilename=Ardio-Setup
 SetupIconFile=wwwroot\favicon.ico
 Compression=lzma2/max
 SolidCompression=yes
@@ -86,7 +86,7 @@ ShowLanguageDialog=no
 ;
 ; Eskiden burada PrivilegesRequiredOverridesAllowed=dialog vardı; kurulum
 ; "herkes için mi, sadece senin için mi?" diye soruyordu. "Herkes için"
-; seçildiğinde uygulama C:\Program Files\REVO'ya gidiyor ve o klasöre yazmak
+; seçildiğinde uygulama C:\Program Files\Ardio'ya gidiyor ve o klasöre yazmak
 ; yönetici hakkı istediği için SONRAKİ HER GÜNCELLEME UAC'ye takılıyordu.
 ; Seçenek kaldırıldı: kurulum daima kullanıcı klasörüne ({autopf} burada
 ; %LocalAppData%\Programs'a çözülür) yapılıyor, güncellemeler tek çift
@@ -101,13 +101,13 @@ ArchitecturesInstallIn64BitMode=x64compatible
 ;
 ; Inno bunu AppId sayesinde zaten kendi yapıyor; aşağıdakiler o davranışı
 ; açıkça yazıya döküyor ve tek gerçek tökezleme noktasını kapatıyor:
-; kurulum sırasında REVO açıksa RevoApp.exe kilitli olur ve kopyalama
+; kurulum sırasında Ardio açıksa ArdioApp.exe kilitli olur ve kopyalama
 ; "dosyaya erişilemiyor" diye patlardı.
 ;
 ;   CloseApplications=force  → hedef dosyaları kullanan uygulamayı Restart
 ;                              Manager ile kapat; nazikçe kapanmazsa zorla.
 ;   RestartApplications=no   → kurulum bitince kendiliğinden açma; kullanıcı
-;                              bitiş sayfasındaki "REVO'yu başlat" kutusuyla
+;                              bitiş sayfasındaki "Ardio'yu başlat" kutusuyla
 ;                              karar versin (iki kopya açılmasın).
 ;   UsePreviousAppDir=yes    → güncellemede eski klasöre kur (varsayılan).
 ;   DisableDirPage=auto      → kurulu sürüm bulunursa klasör sayfasını atla.
@@ -158,7 +158,7 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; \
     Check: NeedsWebView2AndHaveInstaller
 
 Filename: "{app}\{#MyAppExeName}"; \
-    Description: "REVO'yu başlat"; \
+    Description: "Ardio'yu başlat"; \
     Flags: nowait postinstall skipifsilent
 
 [Code]
@@ -170,7 +170,7 @@ function KillTimer(hWnd, uIDEvent: LongWord): LongWord;
   external 'KillTimer@user32.dll stdcall';
 
 const
-  // DİKKAT: Delphi'de TColor BGR sıralı, RGB değil. Aşağıdakiler REVO'nun
+  // DİKKAT: Delphi'de TColor BGR sıralı, RGB değil. Aşağıdakiler Ardio'nun
   // web paletinin çevrilmiş hali (ör. amber #E3A857 -> $57A8E3).
   cBg      = $130E0B;  // #0B0E13  sayfa zemini
   cPanel   = $211A15;  // #151A21  panel
@@ -321,7 +321,7 @@ begin
   DrawSpectrum;
 end;
 
-// Inno'nun varsayılan gri sihirbazını REVO'nun koyu paletine çeviriyoruz.
+// Inno'nun varsayılan gri sihirbazını Ardio'nun koyu paletine çeviriyoruz.
 procedure StyleLabel(L: TNewStaticText; Color: Integer; Size: Integer; Bold: Boolean);
 begin
   if L = nil then Exit;
@@ -448,7 +448,7 @@ begin
      and StrToVersion('{#MyAppVersion}', ThisPacked)
      and (ComparePackedVersion(PrevPacked, ThisPacked) > 0) then
   begin
-    if MsgBox('Bilgisayarında REVO ' + PreviousVersion + ' kurulu.' + #13#10 +
+    if MsgBox('Bilgisayarında Ardio ' + PreviousVersion + ' kurulu.' + #13#10 +
               'Bu kurulum ise daha eski bir sürüm içeriyor: {#MyAppVersion}.' + #13#10#13#10 +
               'Yine de eski sürüme dönmek istiyor musun?',
               mbConfirmation, MB_YESNO) = IDNO then
@@ -460,7 +460,7 @@ end;
 //
 // PrivilegesRequired=lowest ile kurulum normalde kullanıcı klasörüne gider.
 // Ama daha eski bir setup "herkes için kur" seçilerek çalıştırılmışsa
-// uygulama C:\Program Files\REVO'da olabilir; oraya yönetici hakkı olmadan
+// uygulama C:\Program Files\Ardio'da olabilir; oraya yönetici hakkı olmadan
 // yazılamaz. UsePreviousAppDir o klasörü seçeceği için kopyalama yarıda
 // "erişim reddedildi" ile patlardı. Onun yerine önce yazma denemesi yapıp
 // ne yapılması gerektiğini anlatan bir mesajla duruyoruz.
@@ -476,17 +476,17 @@ begin
   if not DirExists(Dir) then
     Exit;
 
-  Probe := AddBackslash(Dir) + 'revo-yazma-testi.tmp';
+  Probe := AddBackslash(Dir) + 'ardio-yazma-testi.tmp';
   if SaveStringToFile(Probe, 'x', False) then
     DeleteFile(Probe)
   else
     Result :=
-      'REVO şu klasörde kurulu ve buraya yazmak için yönetici hakkı gerekiyor:' + #13#10 +
+      'Ardio şu klasörde kurulu ve buraya yazmak için yönetici hakkı gerekiyor:' + #13#10 +
       Dir + #13#10#13#10 +
       'İki yoldan biriyle çözebilirsin:' + #13#10#13#10 +
       '  1) Kurulum dosyasına sağ tıklayıp "Yönetici olarak çalıştır" de.' + #13#10#13#10 +
-      '  2) Önce mevcut REVO''yu kaldır, sonra bu kurulumu tekrar çalıştır. ' +
-      'Bu durumda REVO kullanıcı klasörüne kurulur ve bundan sonraki ' +
+      '  2) Önce mevcut Ardio''yu kaldır, sonra bu kurulumu tekrar çalıştır. ' +
+      'Bu durumda Ardio kullanıcı klasörüne kurulur ve bundan sonraki ' +
       'güncellemeler yönetici hakkı istemez. Önerilen yol budur.';
 end;
 
@@ -548,7 +548,7 @@ begin
 #ifndef EmbedWebView2
   DownloadPage := CreateDownloadPage(
     'Bileşenler hazırlanıyor',
-    'REVO''nun ihtiyaç duyduğu görüntüleme bileşeni indiriliyor.',
+    'Ardio''nun ihtiyaç duyduğu görüntüleme bileşeni indiriliyor.',
     @OnDownloadProgress);
   StyleLabel(DownloadPage.Msg1Label, cText, 10, False);
   StyleLabel(DownloadPage.Msg2Label, cFaint, 8, False);
@@ -577,11 +577,11 @@ begin
   // kullanıcı "yanlışlıkla ikinci kez mi kuruyorum" diye tereddüt etmesin.
   if PreviousVersion <> '' then
   begin
-    WizardForm.WelcomeLabel1.Caption := 'REVO güncelleniyor';
+    WizardForm.WelcomeLabel1.Caption := 'Ardio güncelleniyor';
     WizardForm.WelcomeLabel2.Caption :=
       'Kurulu sürüm: ' + PreviousVersion + '   →   Yeni sürüm: {#MyAppVersion}' + #13#10#13#10 +
       'Mevcut kurulumun üzerine yazılacak; kısayolların ve klasör seçimin ' +
-      'olduğu gibi kalır. REVO şu anda açıksa kurulum onu kapatacak.';
+      'olduğu gibi kalır. Ardio şu anda açıksa kurulum onu kapatacak.';
   end;
 end;
 
@@ -598,7 +598,7 @@ begin
     // gösterilirken kendi yazdığı için InitializeWizard'da yapılan
     // değişiklik ezilirdi.
     if PreviousVersion <> '' then
-      WizardForm.FinishedHeadingLabel.Caption := 'REVO güncellendi';
+      WizardForm.FinishedHeadingLabel.Caption := 'Ardio güncellendi';
   end;
 end;
 

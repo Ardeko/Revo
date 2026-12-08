@@ -1,10 +1,10 @@
 using Microsoft.AspNetCore.SignalR;
-using RevoApp.Services;
+using ArdioApp.Services;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace RevoApp.Hubs
+namespace ArdioApp.Hubs
 {
     public class ChatHub : Hub
     {

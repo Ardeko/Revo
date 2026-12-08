@@ -1,4 +1,4 @@
-/* ===================== REVO — Custom Title Bar ===================== */
+/* ===================== Ardio — Custom Title Bar ===================== */
 /* Chromeless Photino penceresi için başlık çubuğu.
    Renk paleti Login.cshtml / Index.cshtml'deki :root değişkenleriyle uyumlu;
    bu değişkenlerin tanımlı olmadığı sayfalar için aşağıda fallback var. */
@@ -13,7 +13,7 @@
     --tb-signal: #ffffff;
     --tb-danger: #c1594a;
     --tb-height: 34px;
-    /* REVO her zaman koyu temalı — form elemanları, seçim rengi ve
+    /* Ardio her zaman koyu temalı — form elemanları, seçim rengi ve
        varsayılan kontroller de koyu varyantı kullansın. */
     color-scheme: dark;
 }
@@ -29,7 +29,7 @@ html, body {
     margin: 0;
 }
 
-.revo-titlebar {
+.ardio-titlebar {
     position: fixed;
     top: 0;
     left: 0;
@@ -53,7 +53,7 @@ html, body {
    Uygulamanın "frekans" dilini pencerenin en üst kenarına taşıyan tek
    piksellik bir imza. Düz gri bir çizgi yerine bunu tercih ettim çünkü
    maliyeti sıfır ve şeridi jenerik olmaktan çıkarıyor. */
-.revo-titlebar::after {
+.ardio-titlebar::after {
     content: "";
     position: absolute;
     left: 0;
@@ -66,7 +66,7 @@ html, body {
 }
 
 /* Sürüklenebilir alan: şeridin tamamı, butonlar hariç */
-.revo-titlebar__drag {
+.ardio-titlebar__drag {
     flex: 1;
     display: flex;
     align-items: center;
@@ -76,18 +76,18 @@ html, body {
     cursor: default;
 }
 
-.revo-titlebar__logo {
+.ardio-titlebar__logo {
     width: 13px;
     height: 13px;
     background: #ffffff;
     flex-shrink: 0;
-    /* Düz kare yerine REVO'nun beş çubuklu frekans işareti: sayfadaki
+    /* Düz kare yerine Ardio'nun beş çubuklu frekans işareti: sayfadaki
        wordmark ile aynı çizim, maske olarak. */
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6'/%3E%3C/svg%3E") center / contain no-repeat;
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32' fill='none' stroke='%23000' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 
-.revo-titlebar__title {
+.ardio-titlebar__title {
     font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, Consolas, monospace;
     font-size: 10.5px;
     letter-spacing: 2.2px;
@@ -99,13 +99,13 @@ html, body {
     text-overflow: ellipsis;
 }
 
-.revo-titlebar__controls {
+.ardio-titlebar__controls {
     display: flex;
     align-items: stretch;
     flex-shrink: 0;
 }
 
-.revo-titlebar__btn {
+.ardio-titlebar__btn {
     -webkit-app-region: no-drag;
     /* 46px, Windows'un kendi pencere düğmelerinin genişliği — kas hafızası
        tutsun diye bilerek aynı. */
@@ -123,7 +123,7 @@ html, body {
     position: relative;
 }
 
-.revo-titlebar__btn svg {
+.ardio-titlebar__btn svg {
     width: 10px;
     height: 10px;
     display: block;
@@ -131,47 +131,47 @@ html, body {
     shape-rendering: geometricPrecision;
 }
 
-.revo-titlebar__btn:hover {
+.ardio-titlebar__btn:hover {
     background: var(--tb-bg-hover);
     color: var(--tb-text-strong);
 }
 
-.revo-titlebar__btn:active {
+.ardio-titlebar__btn:active {
     background: rgba(255, 255, 255, 0.03);
 }
 
 /* Kapat düğmesi: Windows'ta olduğu gibi kırmızıya döner. Bu, öğrenilmiş bir
    işaret — farklı bir renk kullanmak "modern" değil, sadece kafa karıştırıcı
    olurdu. */
-.revo-titlebar__btn--close:hover {
+.ardio-titlebar__btn--close:hover {
     background: var(--tb-danger);
     color: #fff;
 }
 
-.revo-titlebar__btn--close:active {
+.ardio-titlebar__btn--close:active {
     background: #a94a3d;
 }
 
 /* Klavye ile gezinenler için görünür odak halkası. Fare ile tıklamada
    çıkmaz (:focus-visible), sadece Tab ile gelindiğinde. */
-.revo-titlebar__btn:focus-visible {
+.ardio-titlebar__btn:focus-visible {
     outline: none;
     box-shadow: inset 0 0 0 1px var(--tb-signal);
 }
 
 /* Sayfa içeriğini başlık çubuğunun altına iter. */
-.revo-with-titlebar {
+.ardio-with-titlebar {
     padding-top: var(--tb-height);
 }
 
 /* Tarayıcıda (masaüstü uygulaması değil) şerit gizlenir — titlebar.js
    ayrıca --tb-height'i 0'a çeker, böylece sayfa yukarı kayar. */
-.revo-titlebar[hidden] {
+.ardio-titlebar[hidden] {
     display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .revo-titlebar__btn {
+    .ardio-titlebar__btn {
         transition: none;
     }
 }

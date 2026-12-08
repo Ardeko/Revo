@@ -4,24 +4,24 @@
     const read = (key, fallback) => { try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; } };
     const save = (key, value) => { try { localStorage.setItem(key, value); } catch { /* private mode */ } };
     const preferences = {
-        theme: ['midnight', 'dark'].includes(read('revo_theme', 'midnight')) ? read('revo_theme', 'midnight') : 'midnight',
-        size: Math.min(18, Math.max(12, Number(read('revo_chat_size', '14')) || 14)),
-        compact: read('revo_compact_chat', '0') === '1',
-        motion: read('revo_reduce_motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0') === '1'
+        theme: ['midnight', 'dark'].includes(read('ardio_theme', 'midnight')) ? read('ardio_theme', 'midnight') : 'midnight',
+        size: Math.min(18, Math.max(12, Number(read('ardio_chat_size', '14')) || 14)),
+        compact: read('ardio_compact_chat', '0') === '1',
+        motion: read('ardio_reduce_motion', matchMedia('(prefers-reduced-motion: reduce)').matches ? '1' : '0') === '1'
     };
     function apply() {
         root.dataset.theme = preferences.theme;
         root.style.setProperty('--chat-size', preferences.size + 'px');
         root.classList.toggle('compact-chat', preferences.compact);
         root.classList.toggle('reduce-motion', preferences.motion);
-        window.RevoAppearance?.set({ theme: preferences.theme, reduced: preferences.motion });
+        window.ArdioAppearance?.set({ theme: preferences.theme, reduced: preferences.motion });
         document.getElementById('chatFontSizeValue').textContent = preferences.size + ' px';
     }
     const fields = [
-        ['themeSelect', 'theme', 'revo_theme', false],
-        ['chatFontSize', 'size', 'revo_chat_size', false],
-        ['compactChatCheck', 'compact', 'revo_compact_chat', true],
-        ['reduceMotionCheck', 'motion', 'revo_reduce_motion', true]
+        ['themeSelect', 'theme', 'ardio_theme', false],
+        ['chatFontSize', 'size', 'ardio_chat_size', false],
+        ['compactChatCheck', 'compact', 'ardio_compact_chat', true],
+        ['reduceMotionCheck', 'motion', 'ardio_reduce_motion', true]
     ];
     fields.forEach(([id, property, key, checkbox]) => {
         const field = document.getElementById(id);
@@ -33,7 +33,7 @@
         });
     });
     apply();
-    const appearance = window.RevoAppearance;
+    const appearance = window.ArdioAppearance;
     const wallpapers = [...document.querySelectorAll('input[name="wallpaper"]')];
     wallpapers.forEach(input => {
         input.checked = input.value === appearance.get().wallpaper;
@@ -99,7 +99,7 @@
             next.focus();
         });
     });
-    document.addEventListener('revo:message', event => {
+    document.addEventListener('ardio:message', event => {
         if (event.detail.self || !compactViewport.matches || room.dataset.mobilePane === 'chat') return;
         unreadBadge.textContent = String(Math.min(++unread, 99));
         unreadBadge.setAttribute('aria-label', unread + ' okunmamış mesaj');

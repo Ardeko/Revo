@@ -1,4 +1,4 @@
-namespace RevoApp.Models;
+namespace ArdioApp.Models;
 
 public class ErrorViewModel
 {

@@ -19,4 +19,4 @@ EXPOSE 8080
 # "--web" ZORUNLU: bu argüman olmadan uygulama masaüstü moduna düşer ve
 # konteynerde pencere açmaya çalışır. Program.cs ayrıca Windows dışında
 # otomatik olarak sunucu moduna geçiyor, ama niyeti açıkça yazmak daha güvenli.
-ENTRYPOINT ["dotnet", "RevoApp.dll", "--web"]
+ENTRYPOINT ["dotnet", "ArdioApp.dll", "--web"]

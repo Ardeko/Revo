@@ -1,4 +1,4 @@
-# REVO
+# Ardio
 
 ASP.NET Core 10 + SignalR + WebRTC ile Türkçe sesli ve yazılı sohbet. Windows masaüstü istemcisi Photino/WebView2 kullanır. Ses ve görüntü WebRTC üzerinden katılımcılar arasında iletilir; SignalR oda ve bağlantı sinyalleşmesini yönetir.
 

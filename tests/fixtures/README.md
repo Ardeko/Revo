@@ -1,4 +1,4 @@
-`speech.wav` is a synthetic speech fixture generated locally with Windows SAPI for REVO's audio regression checks. It contains no microphone recording or personal data.
+`speech.wav` is a synthetic speech fixture generated locally with Windows SAPI for Ardio's audio regression checks. It contains no microphone recording or personal data.
 
 Spoken text: “Hello, this is a microphone quality test. We are speaking together in the same room. Every word should sound clear and natural.”
 

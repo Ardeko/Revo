@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using RevoApp.Services;
+using ArdioApp.Services;
 
-namespace RevoApp.Controllers;
+namespace ArdioApp.Controllers;
 
 /// <summary>
 /// İstemci, RTCPeerConnection kurmadan önce buradan ICE sunucu listesini alır.

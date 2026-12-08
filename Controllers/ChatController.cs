@@ -1,8 +1,8 @@
 using System;
 using Microsoft.AspNetCore.Mvc;
-using RevoApp.Services;
+using ArdioApp.Services;
 
-namespace RevoApp.Controllers;
+namespace ArdioApp.Controllers;
 
 public class ChatController : Controller
 {

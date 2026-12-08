@@ -1,4 +1,4 @@
-/* REVO login black-hole hero — vanilla WebGL port of BlackHoleHeroSection.
+/* Ardio login black-hole hero — vanilla WebGL port of BlackHoleHeroSection.
    No React, no CDN. Photino / tarayıcı aynı dosyayı yerelden yükler. */
 (function (global) {
     "use strict";
@@ -203,7 +203,7 @@
             gl.shaderSource(sh, src);
             gl.compileShader(sh);
             if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
-                console.error("REVO blackhole shader:", gl.getShaderInfoLog(sh));
+                console.error("Ardio blackhole shader:", gl.getShaderInfoLog(sh));
                 gl.deleteShader(sh);
                 return null;
             }
@@ -524,5 +524,5 @@
         };
     }
 
-    global.RevoBlackhole = { mount: mount, _setScene: function (src) { SCENE_FRAG = src; } };
+    global.ArdioBlackhole = { mount: mount, _setScene: function (src) { SCENE_FRAG = src; } };
 })(window);

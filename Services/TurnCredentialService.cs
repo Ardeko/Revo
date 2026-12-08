@@ -2,7 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
-namespace RevoApp.Services;
+namespace ArdioApp.Services;
 
 /// <summary>
 /// WebRTC'de iki taraf birbirine doğrudan bağlanmaya çalışır. STUN, tarafların

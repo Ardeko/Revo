@@ -46,13 +46,13 @@
             if (!input.value.trim()) { event.preventDefault(); invalid(input, 'Davetindeki oda kodunu gir.'); return; }
         }
         document.querySelectorAll('.js-username-mirror').forEach(input => { input.value = name; });
-        write(localStorage, 'revo_username', name);
+        write(localStorage, 'ardio_username', name);
     }));
     document.querySelectorAll('.field-group input').forEach(input => input.addEventListener('input', () => clear(input)));
-    username.value = read(localStorage, 'revo_username') || '';
+    username.value = read(localStorage, 'ardio_username') || '';
     username.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); forms[mode].requestSubmit(); } });
     const image = document.getElementById('avatarPreviewImg'), initial = document.getElementById('avatarPreviewInitial'), clearButton = document.getElementById('avatarClearBtn');
-    let avatar = read(sessionStorage, 'revoAvatar');
+    let avatar = read(sessionStorage, 'ardioAvatar');
     function renderAvatar() {
         initial.textContent = username.value.trim().charAt(0).toLocaleUpperCase('tr-TR') || 'R';
         initial.hidden = !!avatar; image.hidden = !avatar; clearButton.hidden = !avatar;
@@ -60,7 +60,7 @@
     }
     username.addEventListener('input', renderAvatar);
     document.getElementById('avatarPreviewBtn').addEventListener('click', () => document.getElementById('avatarFileInput').click());
-    clearButton.addEventListener('click', () => { avatar = null; write(sessionStorage, 'revoAvatar', null); renderAvatar(); });
+    clearButton.addEventListener('click', () => { avatar = null; write(sessionStorage, 'ardioAvatar', null); renderAvatar(); });
     document.getElementById('avatarFileInput').addEventListener('change', async event => {
         const file = event.target.files[0]; if (!file) return;
         const feedback = document.getElementById('avatarFeedback');
@@ -72,7 +72,7 @@
             const canvas = document.createElement('canvas'); canvas.width = canvas.height = 96;
             const size = Math.min(bitmap.width, bitmap.height);
             canvas.getContext('2d').drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 96, 96);
-            avatar = canvas.toDataURL('image/jpeg', 0.85); write(sessionStorage, 'revoAvatar', avatar); renderAvatar();
+            avatar = canvas.toDataURL('image/jpeg', 0.85); write(sessionStorage, 'ardioAvatar', avatar); renderAvatar();
         } catch (error) { feedback.hidden = false; feedback.textContent = error.message || 'Görsel açılamadı. Başka bir dosya dene.'; }
         finally { bitmap?.close(); event.target.value = ''; }
     });

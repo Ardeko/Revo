@@ -1,7 +1,7 @@
-/* Scene pass for REVO black-hole hero. Loaded after blackhole-hero.js. */
+/* Scene pass for Ardio black-hole hero. Loaded after blackhole-hero.js. */
 (function () {
-    if (!window.RevoBlackhole || !window.RevoBlackhole._setScene) return;
-    window.RevoBlackhole._setScene([
+    if (!window.ArdioBlackhole || !window.ArdioBlackhole._setScene) return;
+    window.ArdioBlackhole._setScene([
         "precision highp float;",
         "#define MAX_STEPS 56",
         "#define WIND_CYCLE 24.0",

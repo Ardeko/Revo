@@ -1,4 +1,4 @@
-namespace RevoApp.Models
+namespace ArdioApp.Models
 {
     // Bir odadaki tek bir katılımcı. AvatarUrl bir data URL (küçük JPEG) olarak
     // taşınır — diske yazılmaz. Mute / sağır / kamera / ekran alanları da
