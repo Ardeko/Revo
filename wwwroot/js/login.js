@@ -54,7 +54,7 @@
     const image = document.getElementById('avatarPreviewImg'), initial = document.getElementById('avatarPreviewInitial'), clearButton = document.getElementById('avatarClearBtn');
     let avatar = read(sessionStorage, 'ardioAvatar');
     function renderAvatar() {
-        initial.textContent = username.value.trim().charAt(0).toLocaleUpperCase('tr-TR') || 'R';
+        initial.textContent = username.value.trim().charAt(0).toLocaleUpperCase('tr-TR') || 'A';
         initial.hidden = !!avatar; image.hidden = !avatar; clearButton.hidden = !avatar;
         if (avatar) image.src = avatar; else image.removeAttribute('src');
     }

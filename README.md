@@ -28,6 +28,8 @@ Giriş, eski sürümdeki tam ekran hareketli duvar kâğıdı ve sağdaki sade f
 
 Katılımcı kartları bağlantı başına korunur ve yerinde güncellenir: katılan kart yaylanarak gelir, ayrılan kart solar, diğerleri yeni yerlerine kayar. Izgara boş alanı ölçüp kart boyutunu kişi sayısına göre seçer. Konuşan kişinin halkası ve beş çubuklu göstergesi ses seviyesini izler; aynı seviye kamera karesini ve odada konuşuldukça duvar kâğıdının parıltısını da etkiler. Her kişinin avatar rengi adından türetilir, ızgarada ve sohbette aynı kalır. Hareketi azalt seçeneği ve sistem tercihi bu hareketlerin tamamını durdurur, durum renkleri görünür kalır.
 
+Aurora katmanı (`ardio-fx.css`, `ardio-fx.js`) giriş ve oda listesine tutulma, hareketli aurora, yıldız parallaksı, border beam, spotlight kartlar, shimmer başlık, sayı yuvarlama ve canlı equalizer ekler. Oda listesindeki "Frekansını bul." başlığı `fluid-type.js` ile çizilir: imleç geçtikçe sıvı cam harflerin içini aydınlatır (21st.dev FluidType bileşeninin bağımlılıksız WebGL2 portu). Oda ekranındaki halkalı gezegen ayrı katmanlardan oluşur: halka 3B olarak yatırılıp altı dakikada bir tur döner, hale yavaşça yayılıp toplanır, yıldızlar hafifçe kayar; girişteki korona da yedi dakikada bir tur döner. Davet bağlantısı kopyalanınca kod rozetinde kısa bir sonar sahnesi oynar. Tüm hareketler "Hareketi azalt", sistem tercihi ve duvar kâğıdı hareketi ayarına uyar. Paylaşım önizlemesi `wwwroot/img/ardio/og-image.jpg`; görsel varlıkların listesi [MANIFEST](wwwroot/img/ardio/MANIFEST.md).
+
 Görselin dosyası ve üretim istemi: [Eclipse asset notları](wwwroot/img/atmosphere/ASSET-NOTES.md).
 
 ## Ses davranışı

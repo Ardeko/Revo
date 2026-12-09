@@ -9,12 +9,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080b" />
     <title>Ardio — Oda</title>
-    <link rel="icon" type="image/png" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="~/img/ardio/favicon-256.png" />
     <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ardio-eclipse.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fx.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-room-fx.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ambient-scene.css" asp-append-version="true" />
 </head>
 <body class="room-app">
@@ -43,10 +46,11 @@
     <div class="app">
         <header class="topbar">
             <div class="topbar__brand">
-                <a class="wordmark" href="/Chat/Rooms" aria-label="Ardio odalarına dön"><svg class="brand-symbol" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6"/></svg> ardio<span class="wordmark__dot">.</span></a>
+                <a class="wordmark" href="/Chat/Rooms" aria-label="Ardio odalarına dön"><img class="brand-mark" src="~/img/ardio/mark-64.png" alt="" width="28" height="28" /> ardio<span class="wordmark__dot">.</span></a>
                 <span class="topbar__rule" aria-hidden="true"></span>
                 <div class="channel"><span class="eyebrow">SES ODASI</span><h1 class="channel__name" id="roomDisplayName">@((string)(ViewBag.RoomName ?? ViewBag.RoomCode ?? "Oda"))</h1></div>
                 <button type="button" class="room-code-badge" id="roomCodeBadge" title="Davet linkini kopyala">
+                    <span class="invite-scene" aria-hidden="true"><i class="invite-scene__ring"></i><i class="invite-scene__ring"></i><i class="invite-scene__ring"></i><i class="invite-scene__comet"></i><i class="invite-scene__beam"></i></span>
                     <span class="code" id="roomCodeText">@ViewBag.RoomCode</span>
                     <span class="copy-icon">Davet et ↗</span>
                 </button>
@@ -90,7 +94,7 @@
             <div class="room-side" id="roomSide">
                 <section class="panel participants-panel" id="salon">
                     <div class="lounge-nav"><a class="sidebar-back" href="/Chat/Rooms"><span aria-hidden="true">←</span> Odalar</a><span>SİZİN ALANINIZ</span><span class="lounge-nav__live" aria-hidden="true"></span></div>
-                    <div class="room-hero"><div class="room-hero__atmosphere" data-ambient-scene="eclipse" aria-hidden="true"></div><div class="room-hero__content"><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h2>Aynı frekansta.</h2><p>Dünyanın sesi dışarıda kalsın.</p></div><span class="room-hero__coordinate" aria-hidden="true">Ardio / BİRLİKTE</span></div>
+                    <div class="room-hero"><div class="room-hero__atmosphere has-planet" data-ambient-scene="eclipse" aria-hidden="true"><div class="planet"><div class="planet__sky"></div><div class="planet__system"><div class="planet__aura"></div><div class="planet__ring planet__ring--back"><div class="planet__tilt"><div class="planet__spin"></div></div></div><div class="planet__body"></div><div class="planet__ring planet__ring--front"><div class="planet__tilt"><div class="planet__spin"></div></div></div></div><div class="planet__shade"></div></div></div><div class="room-hero__content"><span class="eyebrow">BURASI SİZİN ALANINIZ</span><h2>Aynı frekansta.</h2><p>Dünyanın sesi dışarıda kalsın.</p></div><span class="room-hero__coordinate" aria-hidden="true">Ardio / BİRLİKTE</span></div>
                     <div class="salon__head">
                         <h2 class="panel-title"><span class="section-mark" aria-hidden="true"></span> Ses alanı</h2>
                         <p class="salon__tagline" id="salonTagline">1 kişi</p>

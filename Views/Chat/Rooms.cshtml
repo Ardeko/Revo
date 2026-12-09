@@ -1,6 +1,7 @@
 @model IReadOnlyList<ArdioApp.Models.Room>
 @{
     Layout = null;
+    var peopleOnline = Model.Sum(r => r.Users.Count);
 }
 <!DOCTYPE html>
 <html lang="tr">
@@ -9,12 +10,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#07080b" />
     <title>Ardio — Odalar</title>
-    <link rel="icon" type="image/png" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="~/img/ardio/favicon-256.png" />
     <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ardio-eclipse.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fx.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-rooms.css" asp-append-version="true" />
 </head>
 <body class="ardio-with-titlebar">
     <div class="ardio-titlebar">
@@ -38,17 +42,34 @@
         </div>
     </div>
 
-    <div class="rooms-page">
+    <div class="rooms-page" data-parallax>
+        <div class="rooms-backdrop fx-host" aria-hidden="true">
+            <div class="fx-layer fx-stars"></div>
+            <div class="fx-layer fx-aurora"></div>
+            <div class="fx-layer fx-vignette"></div>
+            <div class="fx-layer fx-grain"></div>
+        </div>
         <div class="rooms-wrap">
-            <header class="rooms-head">
-                <div><span class="eyebrow">Ardio / BULUŞMA NOKTASI</span><h1>Frekansını bul.</h1><p class="rooms-intro">Bir odaya katıl. Sohbetin bir parçası ol.</p></div>
-                <a class="rooms-back" asp-action="Login" asp-controller="Chat"><span aria-hidden="true">←</span> Girişe dön</a>
+            <header class="rooms-top">
+                <a class="rooms-brand" asp-action="Login" asp-controller="Chat" aria-label="Ardio ana sayfa"><img src="~/img/ardio/mark-128.png" alt="" width="30" height="30" /><span>ardio<span class="rooms-brand__dot">.</span></span></a>
+                <div class="rooms-top__actions">
+                    <a class="rooms-back" asp-action="Login" asp-controller="Chat"><span aria-hidden="true">←</span> Girişe dön</a>
+                    <a class="rooms-new" href="/Chat/Login#create"><span aria-hidden="true">+</span> Oda oluştur</a>
+                </div>
             </header>
+
+            <section class="rooms-hero">
+                <span class="fx-pill"><i class="fx-dot"></i><b data-count="@Model.Count">@Model.Count</b> açık oda · <b data-count="@peopleOnline">@peopleOnline</b> kişi sohbette</span>
+                <div class="rooms-fluid" data-fluid-type='["Frekansını bul."]'>
+                    <h1 class="rooms-fluid__fallback">Frekansını bul.</h1>
+                </div>
+                <p class="rooms-intro">Bir odaya katıl, sohbetin parçası ol. <span>İmleci yazının üzerinde gezdir.</span></p>
+            </section>
 
             @if (!Model.Any())
             {
                 <div class="rooms-empty">
-                    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 13v6m5-11v16m6-20v24m6-20v16m5-11v6" /></svg>
+                    <img class="rooms-empty__art" src="~/img/ardio/empty-orbit.png" alt="" width="170" height="170" />
                     <h2>Şu an açık oda yok.</h2>
                     <p>İlk odayı sen kur, arkadaşlarını davet et.</p>
                     <a class="rooms-create" href="/Chat/Login#create">+ Oda oluştur</a>
@@ -60,7 +81,7 @@
                     @for (var index = 0; index < Model.Count; index++)
                     {
                         var room = Model[index];
-                        <li class="room-row" style="--i: @index">
+                        <li class="room-row beam-hover" data-spotlight style="--i: @index">
                             <span class="room-row__icon" aria-hidden="true">
                                 @if (room.HasPassword)
                                 {
@@ -85,6 +106,7 @@
                                 </div>
                                 <div class="room-count">@room.Users.Count kişi</div>
                             </div>
+                            <span class="room-eq @(room.Users.Count > 0 ? "is-live" : "")" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
                             <a class="join-link" asp-action="Login" asp-controller="Chat" asp-route-roomCode="@room.Code">Odaya katıl <span aria-hidden="true">→</span></a>
                         </li>
                     }
@@ -93,5 +115,7 @@
         </div>
     </div>
     <script src="~/js/titlebar.js" asp-append-version="true"></script>
+    <script src="~/js/ardio-fx.js" asp-append-version="true"></script>
+    <script src="~/js/fluid-type.js" asp-append-version="true"></script>
 </body>
 </html>

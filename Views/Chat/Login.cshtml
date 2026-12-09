@@ -17,14 +17,25 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#11131d" />
+    <meta name="theme-color" content="#08090b" />
     <meta name="description" content="Ardio ile arkadaşlarınla aynı odada buluş. Sesli sohbet, mesajlaşma ve ekran paylaşımı." />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ardio" />
+    <meta property="og:title" content="@(hasInvite ? "Ardio — Sohbete davet edildin" : "Ardio — Birlikte, aynı frekansta")" />
+    <meta property="og:description" content="Sesli sohbet, kamera ve ekran paylaşımı. Hesap açmadan, sadece bir isimle." />
+    <meta property="og:image" content="@($"{Context.Request.Scheme}://{Context.Request.Host}/img/ardio/og-image.jpg")" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>Ardio — Birlikte, aynı frekansta</title>
-    <link rel="icon" href="~/favicon.ico" />
+    <link rel="icon" href="~/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" href="~/img/ardio/favicon-256.png" />
+    <link rel="apple-touch-icon" href="~/img/ardio/apple-touch-icon.png" />
     <script src="~/js/migrate-storage.js" asp-append-version="true"></script>
     <script src="~/js/appearance.js" asp-append-version="true"></script>
     <link rel="stylesheet" href="~/css/ardio-fonts.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/titlebar.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/ardio-fx.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ardio-login.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/ambient-scene.css" asp-append-version="true" />
 </head>
@@ -47,11 +58,17 @@
         </div>
     </div>
 
-    <div class="login-shell">
-        <div class="login-backdrop" data-ambient-scene="eclipse" aria-hidden="true"></div>
+    <div class="login-shell" data-parallax>
+        <div class="login-backdrop fx-host" data-ambient-scene="eclipse" aria-hidden="true">
+            <div class="fx-layer fx-stars"></div>
+            <div class="fx-layer fx-aurora"></div>
+            <div class="fx-layer fx-eclipse"><div class="fx-eclipse__inner"><span class="fx-eclipse__disc"></span><span class="fx-eclipse__corona"></span></div></div>
+            <div class="fx-layer fx-vignette"></div>
+            <div class="fx-layer fx-grain"></div>
+        </div>
         <header class="login-nav">
             <a class="brand" asp-action="Login" asp-controller="Chat" aria-label="Ardio ana sayfa">
-                <span class="brand__mark" aria-hidden="true"><svg viewBox="0 0 28 28"><path d="M6 18V10m5 12V6m6 14V8m5 9v-6" /></svg></span>
+                <img class="brand__mark" src="~/img/ardio/mark-128.png" alt="" width="34" height="34" />
                 <span>ardio<span class="brand__dot">.</span></span>
             </a>
             <nav class="nav-actions" aria-label="Ana gezinme">
@@ -61,9 +78,19 @@
         </header>
 
         <main class="login-main">
-            <div class="welcome" aria-hidden="true"><span class="welcome__rule"></span><p>Birlikte olmanın sesi.</p><span class="welcome__edition">Ardio / HER AN BİRLİKTE</span></div>
+            <section class="hero" aria-label="Ardio hakkında">
+                <span class="fx-pill"><i class="fx-dot"></i>CANLI · <b data-count="@publicCount">@publicCount</b> kişi Açık Frekans'ta</span>
+                <p class="hero__title">Birlikte,<br />aynı <em class="shimmer-text">frekansta.</em></p>
+                <p class="hero__lead">Stüdyo kalitesinde ses, RNNoise ile gürültü engelleme, kamera ve ekran paylaşımı. Hesap açmadan, sadece bir isimle.</p>
+                <canvas class="fx-eq hero__eq" data-eq="46" aria-hidden="true"></canvas>
+                <ul class="hero__stats" aria-label="Öne çıkan özellikler">
+                    <li><strong>128<small> kbps</small></strong><span>Opus stüdyo ses</span></li>
+                    <li><strong>10<small> ms</small></strong><span>Gürültü analizi</span></li>
+                    <li><strong>1<small> isim</small></strong><span>Hesap gerekmez</span></li>
+                </ul>
+            </section>
 
-            <section class="entry-card" aria-labelledby="entryTitle">
+            <section class="entry-card beam" data-spotlight aria-labelledby="entryTitle">
                 <div class="entry-heading">
                     <span class="card-kicker">@(hasInvite ? "DAVET EDİLDİN" : "SANA BİR YER VAR")</span>
                     <h1 id="entryTitle">@(hasInvite ? "Ekibine katıl." : "Sohbete katıl.")</h1>
@@ -73,7 +100,7 @@
                 <div class="identity">
                     <div class="avatar">
                         <button type="button" class="avatar__btn" id="avatarPreviewBtn" aria-label="Profil fotoğrafı seç" title="Profil fotoğrafı seç">
-                            <span id="avatarPreviewInitial">R</span>
+                            <span id="avatarPreviewInitial">A</span>
                             <img id="avatarPreviewImg" alt="Profil fotoğrafın" hidden />
                             <span class="avatar__edit" aria-hidden="true">+</span>
                         </button>
@@ -142,6 +169,17 @@
             </section>
         </main>
 
+        <div class="marquee login-marquee" aria-hidden="true">
+            <div class="marquee__track">
+                @for (var copy = 0; copy < 2; copy++)
+                {
+                    <div class="marquee__item">
+                        <span>Opus 128 kbps</span><span>RNNoise gürültü engelleme</span><span>Opus RED kayıp koruması</span><span>Ekran paylaşımı</span><span>Kamera</span><span>Bas-konuş</span><span>Yankı iptali</span><span>Şifreli odalar</span><span>Eclipse arayüzü</span>
+                    </div>
+                }
+            </div>
+        </div>
+
         <footer class="login-footer">
             <span>Ses · Görüntü · Sohbet</span>
             <p>Sesin ve paylaştığın ekran, katıldığın odadakilere iletilir.</p>
@@ -151,5 +189,6 @@
     <script src="~/js/titlebar.js" asp-append-version="true"></script>
     <script src="~/js/login.js" asp-append-version="true"></script>
     <script src="~/js/ambient-scene.js" asp-append-version="true"></script>
+    <script src="~/js/ardio-fx.js" asp-append-version="true"></script>
 </body>
 </html>

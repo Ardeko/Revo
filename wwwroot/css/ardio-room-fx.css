@@ -1,0 +1,67 @@
+/* Ardio room — the aurora layer over the Eclipse room: brand mark, speaking halos in aurora light and the invite micro-scene.
+   Loaded after ardio-eclipse.css. */
+
+/* ---------- Brand ---------- */
+.wordmark .brand-mark { width: 28px; height: 28px; filter: drop-shadow(0 0 8px rgba(200, 210, 255, .25)); transition: transform .6s var(--ease-spring); }
+.wordmark:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+.wordmark__dot { margin-left: -8px; background: linear-gradient(135deg, var(--aurora-1), var(--aurora-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* ---------- Planet: a layered scene that moves very slowly ----------
+   The ring is drawn face-on and tilted in 3D, so turning it is a real
+   rotation in perspective. Its far half sits behind the planet, its near
+   half in front. Every loop is minutes long; nothing here asks for attention. */
+.room-hero__atmosphere.has-planet { background: none; }
+.planet { position: absolute; inset: 0; overflow: hidden; }
+.planet__sky { position: absolute; inset: -40px; background: url('/img/ardio/starfield.webp') center / cover; animation: planet-sky 160s ease-in-out infinite alternate; }
+.planet__system { position: absolute; left: 69%; top: 31%; width: max(220px, 33%); aspect-ratio: 1; transform: translate(-50%, -50%); animation: planet-float 48s ease-in-out infinite alternate; }
+.planet__aura { position: absolute; inset: -30%; background: url('/img/ardio/planet/aura.webp') center / contain no-repeat; mix-blend-mode: screen; animation: planet-aura 11s ease-in-out infinite alternate; }
+.planet__body { position: absolute; inset: 0; background: url('/img/ardio/planet/body.webp') center / contain no-repeat; }
+.planet__ring { position: absolute; inset: -125%; transform: rotate(-15deg); pointer-events: none; }
+.planet__ring--back { clip-path: inset(0 0 50% 0); }
+.planet__ring--front { clip-path: inset(50% 0 0 0); }
+.planet__tilt { position: absolute; left: 50%; top: 50%; width: 67%; aspect-ratio: 1; transform: translate(-50%, -50%) rotateX(75deg); }
+.planet__spin { position: absolute; inset: 0; background: url('/img/ardio/planet/ring.webp') center / contain no-repeat; mix-blend-mode: screen; animation: planet-spin 360s linear infinite; }
+.planet__shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(7, 9, 12, .94) 0%, rgba(7, 9, 12, .55) 30%, rgba(7, 9, 12, 0) 60%), radial-gradient(80% 70% at 68% 38%, transparent 45%, rgba(7, 9, 12, .45)); }
+@keyframes planet-sky { from { transform: translate3d(0, 0, 0) scale(1.02); } to { transform: translate3d(-26px, 10px, 0) scale(1.06); } }
+@keyframes planet-float { from { transform: translate(-50%, -50%); } to { transform: translate(calc(-50% - 10px), calc(-50% + 6px)); } }
+@keyframes planet-aura { from { opacity: .8; transform: scale(.985); } to { opacity: 1; transform: scale(1.05); } }
+@keyframes planet-spin { to { transform: rotate(1turn); } }
+html[data-wallpaper=silk] .planet, html[data-wallpaper=plain] .planet { display: none; }
+.room-hero__atmosphere[data-scene-motion=off] .planet *, html.reduce-motion .planet * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .planet * { animation-play-state: paused !important; } }
+
+/* ---------- Speaking: the halo is aurora light, the ring a turning corona ---------- */
+.voice-card.speaking .avatar-wrap::after { inset: -34px; background: url('/img/ardio/orb-glow.png') center / contain no-repeat; mix-blend-mode: screen; opacity: calc(.25 + var(--level, 0) * .85); transform: scale(calc(.75 + var(--level, 0) * .55)); }
+.voice-card.speaking .avatar-wrap::before { background: conic-gradient(from 0deg, #d9d2ff, rgba(143, 125, 255, .15) 22%, var(--aurora-2) 45%, rgba(63, 224, 210, .12) 70%, var(--aurora-3) 88%, #d9d2ff); }
+.voice-card.speaking .avatar { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), inset 0 -10px 18px rgba(0, 0, 0, .28), 0 0 calc(10px + var(--level, 0) * 26px) rgba(143, 125, 255, calc(.2 + var(--level, 0) * .35)); }
+.voice-card.speaking .bar { background: linear-gradient(180deg, var(--aurora-3), #d9d2ff); box-shadow: 0 0 6px rgba(143, 125, 255, .55); }
+.voice-card[data-voice-state=speaking] .participant-status { color: #dcd6ff; text-shadow: 0 0 14px rgba(143, 125, 255, .55); }
+
+/* ---------- Invite: copying the link plays a tiny scene inside the pill ---------- */
+/* room.js adds .is-copied for 1.6 s after a successful copy; the scene keys off it. */
+.room-code-badge { position: relative; isolation: isolate; overflow: hidden; }
+.invite-scene { position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit; }
+.invite-scene__ring { position: absolute; left: 34px; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 1.5px solid var(--aurora-1); opacity: 0; }
+.invite-scene__ring:nth-child(2) { border-color: var(--aurora-2); }
+.invite-scene__ring:nth-child(3) { border-color: var(--aurora-3); }
+.invite-scene__comet { position: absolute; top: 50%; left: 30px; width: 46px; height: 2px; margin-top: -1px; border-radius: 2px; background: linear-gradient(90deg, transparent, rgba(143, 125, 255, .7), #fff); box-shadow: 0 0 10px rgba(201, 194, 255, .9); opacity: 0; transform-origin: 100% 50%; }
+.invite-scene__beam { position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; opacity: 0; background: conic-gradient(from var(--beam-angle), transparent 0 55%, var(--aurora-2) 75%, var(--aurora-1) 88%, var(--aurora-3) 96%, transparent); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.room-code-badge.is-copied .invite-scene__ring { animation: invite-ring 1.1s var(--ease-out) both; }
+.room-code-badge.is-copied .invite-scene__ring:nth-child(2) { animation-delay: .12s; }
+.room-code-badge.is-copied .invite-scene__ring:nth-child(3) { animation-delay: .24s; }
+.room-code-badge.is-copied .invite-scene__comet { animation: invite-comet .62s .1s cubic-bezier(.5, 0, .2, 1) both; }
+.room-code-badge.is-copied .invite-scene__beam { animation: invite-beam 1.5s linear both; }
+.room-code-badge.is-copied { border-color: rgba(201, 194, 255, .35); animation: none; }
+.room-code-badge.is-copied .copy-icon { background: linear-gradient(120deg, rgba(143, 125, 255, .3), rgba(63, 224, 210, .22)); color: #fff; animation: invite-land .5s .55s var(--ease-spring) both; }
+@keyframes invite-ring { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(7); } }
+@keyframes invite-comet { 0% { opacity: 0; left: 14px; transform: scaleX(.3); } 25% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; left: calc(100% - 64px); transform: scaleX(1); } }
+@keyframes invite-beam { 0% { opacity: 0; --beam-angle: 0deg; } 15% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; --beam-angle: 360deg; } }
+@keyframes invite-land { 0% { transform: scale(.82); } 100% { transform: none; } }
+
+/* The other invite buttons get the same sonar, without the comet. */
+.salon-invite__btn, .invite-slot button { position: relative; }
+.salon-invite__btn.is-copied::after, .invite-slot button.is-copied::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: 0 0 0 0 rgba(143, 125, 255, .6), 0 0 0 0 rgba(63, 224, 210, .4); animation: invite-sonar 1.1s var(--ease-out) both; }
+@keyframes invite-sonar { to { box-shadow: 0 0 0 18px rgba(143, 125, 255, 0), 0 0 0 34px rgba(63, 224, 210, 0); } }
+
+html.reduce-motion .invite-scene { display: none; }
+@media (prefers-reduced-motion: reduce) { .invite-scene { display: none; } }
