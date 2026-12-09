@@ -9,3 +9,6 @@ artifacts
 tests
 installer
 *.user
+
+# Tanıtım sitesi (ardio.site) ayrı yayınlanır
+site/
