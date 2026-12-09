@@ -57,7 +57,7 @@ test('local assets, invite, chat, audio settings and keyboard navigation', async
     const errors = await observeMedia(page);
     await page.goto('/Chat/Login');
     await page.screenshot({ path: testInfo.outputPath('login-desktop.png'), fullPage: true });
-    for (const path of ['/js/room.js', '/js/room-ui.js', '/lib/signalr/signalr.min.js', '/js/noise-suppressor/rnnoise.wasm']) {
+    for (const path of ['/js/room.js', '/js/room-ui.js', '/lib/signalr/signalr.min.js', '/js/noise-suppressor/rnnoise-0.2.wasm']) {
         const response = await page.request.get(path);
         expect(response.ok(), path).toBe(true);
     }

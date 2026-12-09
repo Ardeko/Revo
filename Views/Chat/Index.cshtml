@@ -231,6 +231,8 @@
                     <div class="sheet-section sheet-section--processing">
                         <h3 class="sheet-kicker">Ses işleme</h3>
                         <label class="check setting-toggle"><span><strong>Gürültü engelleme</strong><small>Klavye, fan ve ortam seslerini azaltır.</small></span><input type="checkbox" id="noiseSuppressCheck" /></label>
+                        <label class="field"><span>Gürültü engelleme modeli</span><select id="noiseModelSelect"><option value="rnnoise" selected>Standart · RNNoise 0.2</option><option value="deepfilter">Yüksek · DeepFilterNet3</option></select></label>
+                        <p class="hint">Yüksek model fan, klima ve uğultuyu daha temiz siler, sesi kısmaz. İlk seçimde bir kez ~12 MB indirilir, ~25 ms gecikme ekler; cihaz yetişemezse kendiliğinden Standart'a döner.</p>
                         <p class="processing-status" id="audioProcessingStatus" role="status">Ses motoru hazırlanıyor…</p>
                         <p class="hint" id="noiseSuppressHint">Konuşmanın netliğini mikrofon testiyle kontrol edebilirsin.</p>
                         <label class="check setting-toggle"><span><strong>Yankı iptali</strong><small id="echoCancelHint">Hoparlöründen gelen sesin mikrofona geri dönmesini azaltır.</small></span><input type="checkbox" id="echoCancelCheck" checked /></label>

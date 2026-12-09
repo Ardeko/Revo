@@ -59,6 +59,7 @@ window.addEventListener("unhandledrejection", function (e) {
         agc: "ardio_agc",
         sfx: "ardio_sfx",
         ns: "ardio_ns",
+        nsModel: "ardio_ns_model",
         inputGain: "ardio_input_gain",
         cameraQuality: "ardio_camera_quality",
         audioQuality: "ardio_audio_quality",
@@ -113,6 +114,8 @@ window.addEventListener("unhandledrejection", function (e) {
     let rawStream = null;
     let cleanStream = null;
     let noiseSuppressionEnabled = readStore(STORE.ns, "1") === "1";
+    // "rnnoise" (RNNoise 0.2, default) or "deepfilter" (DeepFilterNet3, downloaded on first use).
+    let noiseModel = readStore(STORE.nsModel, "rnnoise") === "deepfilter" ? "deepfilter" : "rnnoise";
     let audioPipeline = null;
     let audioQueue = Promise.resolve();
     let ensureAudioPromise = null;
@@ -126,6 +129,8 @@ window.addEventListener("unhandledrejection", function (e) {
     let settingsActive = false;
     let leaving = false;
     const audioEngine = import("/js/audio/audio-engine.js");
+    let loadedEngine = null;
+    audioEngine.then((engine) => { loadedEngine = engine; }, () => {});
     let isMuted = false;
     let isDeafened = false;
     let mutedBeforeDeafen = false;
@@ -1674,8 +1679,14 @@ window.addEventListener("unhandledrejection", function (e) {
         });
     }
 
+    // The automatic gain setting covers both the browser's capture AGC and the
+    // speech leveler that runs after RNNoise.
+    function pipelineSettings() {
+        return { inputGain, threshold: vadThreshold, voiceActivity: micMode === "always", autoLevel: autoGainControl };
+    }
+
     function configurePipeline() {
-        audioPipeline?.configure({ inputGain, threshold: vadThreshold, voiceActivity: micMode === "always" });
+        audioPipeline?.configure(pipelineSettings());
     }
 
     function audioConstraints() {
@@ -1767,11 +1778,18 @@ window.addEventListener("unhandledrejection", function (e) {
         }
         const check = document.getElementById("noiseSuppressCheck");
         if (check) { check.checked = noiseSuppressionEnabled; check.disabled = audioChanging; }
-        const labels = { rnnoise: "RNNoise · yapay zekâ gürültü engelleme ve konuşma algılama etkin", browser: "Tarayıcı gürültü engellemesi etkin", off: "Gürültü engelleme kapalı", unavailable: "Gürültü engelleme bu tarayıcıda kullanılamıyor" };
+        const modelSelect = document.getElementById("noiseModelSelect");
+        if (modelSelect) { modelSelect.value = noiseModel; modelSelect.disabled = audioChanging || !noiseSuppressionEnabled; }
+        const labels = { rnnoise: "RNNoise 0.2 · yapay zekâ gürültü engelleme ve konuşma algılama etkin", deepfilter: "DeepFilterNet3 · yüksek kalite gürültü engelleme ve RNNoise konuşma algılama etkin", browser: "Tarayıcı gürültü engellemesi etkin", off: "Gürültü engelleme kapalı", unavailable: "Gürültü engelleme bu tarayıcıda kullanılamıyor" };
         const status = document.getElementById("audioProcessingStatus");
         if (status) {
             const mode = audioPipeline?.mode || "unavailable";
             status.textContent = audioChanging ? "Ses işleniyor…" : audioPipeline ? (labels[mode] || labels.unavailable) : "Mikrofon bekleniyor";
+            if (!audioChanging && noiseModel === "deepfilter" && noiseSuppressionEnabled && mode !== "deepfilter") {
+                const model = loadedEngine?.deepFilterStatus();
+                if (model?.state === "loading") status.textContent += ` · DeepFilterNet3 indiriliyor %${Math.round(model.progress * 100)}`;
+                else if (model?.state === "failed" || audioPipeline?.fallbackReason) status.textContent += " · DeepFilterNet3 kullanılamadı";
+            }
             if (audioPipeline && !audioPipeline.supportsGate) status.textContent += " · Ses etkinliği filtresi desteklenmiyor";
         }
         const gain = document.getElementById("inputGain");
@@ -1846,14 +1864,23 @@ window.addEventListener("unhandledrejection", function (e) {
         syncNsButton();
         syncTransmitIndicator();
         applyLevelToRow("__self__", selfLevel);
-        let nextRaw, nextPipeline;
+        let nextRaw, nextPipeline, fallbackShown = false;
+        const noteFallback = (text) => {
+            if (fallbackShown || noiseModel !== "deepfilter") return;
+            fallbackShown = true;
+            showToast(text, "error");
+        };
         try {
             const engine = await audioEngine;
             nextRaw = await acquireMicStream();
             nextPipeline = await engine.createAudioPipeline(nextRaw, {
-                noiseSuppression: suppression, inputGain, threshold: vadThreshold, voiceActivity: micMode === "always",
+                noiseSuppression: suppression, denoiser: noiseModel, ...pipelineSettings(),
                 onLevel: (level, open, voice) => { if (audioPipeline === nextPipeline) noteSelfLevel(level, open, voice); },
-                onStatus: () => { if (audioPipeline === nextPipeline) syncNsButton(); },
+                onStatus: () => {
+                    if (audioPipeline !== nextPipeline) return;
+                    syncNsButton();
+                    if (nextPipeline.fallbackReason) noteFallback("DeepFilterNet3 bu cihazda yetişemedi; RNNoise 0.2'ye geçildi.");
+                },
             });
             if (leaving) throw new Error("Odadan ayrılınıyor.");
             const renegotiate = await replaceAudioTrackEverywhere(nextPipeline.stream);
@@ -1878,6 +1905,8 @@ window.addEventListener("unhandledrejection", function (e) {
             });
             persistDevices();
             writeStore(STORE.ns, noiseSuppressionEnabled ? "1" : "0");
+            if (nextPipeline.fallbackReason) noteFallback("DeepFilterNet3 başlatılamadı; RNNoise 0.2 kullanılıyor.");
+            else if (deepFilterPending()) prepareDeepFilter();
             if (renegotiate) await renegotiateAll();
             await refreshDeviceLists();
             return localStream;
@@ -1897,6 +1926,48 @@ window.addEventListener("unhandledrejection", function (e) {
             syncTransmitIndicator();
             applyLevelToRow("__self__", selfLevel);
         }
+    }
+
+    // DeepFilterNet3 is wanted but the running pipeline is not using it yet.
+    // A pipeline where it already failed is only retried on an explicit choice.
+    function deepFilterPending(retry = false) {
+        return noiseModel === "deepfilter" && noiseSuppressionEnabled && microphoneReady()
+            && audioPipeline?.mode !== "deepfilter" && (retry || !audioPipeline?.fallbackReason);
+    }
+
+    // The microphone starts on RNNoise 0.2 and moves to DeepFilterNet3 once its
+    // ~12 MB module has downloaded and compiled (later visits use the HTTP cache).
+    let deepFilterPreparing = null;
+    function prepareDeepFilter(retry = false) {
+        if (deepFilterPreparing || noiseModel !== "deepfilter") return deepFilterPreparing;
+        deepFilterPreparing = (async () => {
+            const engine = await audioEngine;
+            const unsubscribe = engine.onDeepFilterProgress(() => syncNsButton());
+            try {
+                await engine.loadDeepFilter();
+            } catch (error) {
+                console.warn("DeepFilterNet3 yüklenemedi:", error);
+                if (noiseModel === "deepfilter") showToast("DeepFilterNet3 yüklenemedi; RNNoise 0.2 kullanılıyor.", "error");
+                return;
+            } finally {
+                unsubscribe();
+            }
+            if (!deepFilterPending(retry)) return;
+            await queueAudioChange(() => (deepFilterPending(retry) ? rebuildAudio(selectedMicId, noiseSuppressionEnabled) : undefined))
+                .catch(reportMicError);
+        })().finally(() => { deepFilterPreparing = null; syncNsButton(); });
+        return deepFilterPreparing;
+    }
+
+    function setNoiseModel(value) {
+        noiseModel = value === "deepfilter" ? "deepfilter" : "rnnoise";
+        writeStore(STORE.nsModel, noiseModel);
+        syncNsButton();
+        if (noiseModel === "deepfilter") return prepareDeepFilter(true);
+        if (microphoneReady() && audioPipeline?.mode === "deepfilter") {
+            return queueAudioChange(() => rebuildAudio(selectedMicId, noiseSuppressionEnabled)).catch(reportMicError);
+        }
+        return null;
     }
 
     function ensureLocalStream() {
@@ -2901,6 +2972,11 @@ window.addEventListener("unhandledrejection", function (e) {
         });
     }
     bindNsCheck(noiseSuppressCheck);
+    document.getElementById("noiseModelSelect")?.addEventListener("change", (event) => {
+        Promise.resolve(setNoiseModel(event.target.value)).catch((error) => console.error(error));
+    });
+    // Start the download early so the first microphone pipeline can already use it.
+    if (noiseModel === "deepfilter") prepareDeepFilter();
 
     autoGainCheck.addEventListener("change", () => {
         changeCaptureSetting("agc", autoGainCheck.checked);

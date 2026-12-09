@@ -48,6 +48,7 @@ test('real RNNoise worklet attenuates steady noise and preserves the unfiltered 
             await new Promise(resolve => setTimeout(resolve, 300));
             return {
                 mode: filtered.mode,
+                load: filtered.denoiserLoad,
                 before: samples.reduce((sum, sample) => sum + sample.before, 0) / samples.length,
                 after: samples.reduce((sum, sample) => sum + sample.after, 0) / samples.length,
                 zeroGain: rms(before),
@@ -65,8 +66,12 @@ test('real RNNoise worklet attenuates steady noise and preserves the unfiltered 
     expect(result.mode).toBe('rnnoise');
     expect(result.rate).toBe(48000);
     expect(result.before).toBeGreaterThan(0.015);
-    expect(result.after).toBeLessThan(result.before * 0.65);
+    // RNNoise 0.2 removes steady noise by about 70 dB; the 2018 model managed 9-17 dB.
+    expect(result.after).toBeLessThan(result.before * 0.01);
     expect(result.zeroGain).toBeLessThan(0.0001);
+    // RNNoise runs in the real-time audio thread: one 10 ms frame must cost far less than 10 ms.
+    expect(result.load.frameMs).toBeGreaterThan(0);
+    expect(result.load.share).toBeLessThan(0.15);
 });
 
 test('RNNoise preserves audible speech through the outgoing processed track', async ({ page }, testInfo) => {
@@ -117,4 +122,64 @@ test('RNNoise preserves audible speech through the outgoing processed track', as
     expect(result.rmsRatio).toBeGreaterThan(0.15);
     expect(result.rmsRatio).toBeLessThan(1.5);
     expect(result.peak).toBeLessThan(1);
+});
+
+test('speech leveler lifts quiet speech through the real RNNoise pipeline without clipping', async ({ page }, testInfo) => {
+    await page.route('**/test-speech.wav', route => route.fulfill({ path: path.resolve(__dirname, '../fixtures/speech.wav'), contentType: 'audio/wav' }));
+    await page.goto('/Chat/Login');
+    const result = await page.evaluate(async () => {
+        const { createAudioPipeline } = await import('/js/audio/audio-engine.js');
+        const ctx = new AudioContext({ sampleRate: 48000 });
+        await ctx.resume();
+        const response = await fetch('/test-speech.wav');
+        const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        // A quiet talker: the fixture 16 dB down.
+        const quiet = ctx.createGain();
+        quiet.gain.value = 0.16;
+        const raw = ctx.createMediaStreamDestination();
+        source.connect(quiet).connect(raw);
+        const settings = { noiseSuppression: true, threshold: 0, inputGain: 1, voiceActivity: false };
+        const plain = await createAudioPipeline(raw.stream, { ...settings, autoLevel: false });
+        const leveled = await createAudioPipeline(raw.stream, { ...settings, autoLevel: true });
+        plain.stream.getAudioTracks()[0].enabled = true;
+        leveled.stream.getAudioTracks()[0].enabled = true;
+        const meter = (stream) => {
+            const analyser = ctx.createAnalyser();
+            analyser.fftSize = 2048;
+            ctx.createMediaStreamSource(stream).connect(analyser);
+            return analyser;
+        };
+        const before = meter(plain.stream);
+        const after = meter(leveled.stream);
+        source.start();
+        const samples = new Float32Array(2048);
+        let plainEnergy = 0, leveledEnergy = 0, peak = 0;
+        try {
+            // Three seconds of speech let the leveler settle (3 dB/s, up to +10 dB).
+            await new Promise(resolve => setTimeout(resolve, 4000));
+            for (let i = 0; i < 60; i++) {
+                await new Promise(resolve => setTimeout(resolve, 50));
+                before.getFloatTimeDomainData(samples);
+                for (const sample of samples) plainEnergy += sample * sample;
+                after.getFloatTimeDomainData(samples);
+                for (const sample of samples) { leveledEnergy += sample * sample; peak = Math.max(peak, Math.abs(sample)); }
+            }
+            return { mode: leveled.mode, gain: Math.sqrt(leveledEnergy / plainEnergy), peak, plainEnergy };
+        } finally {
+            source.stop();
+            await plain.close();
+            await leveled.close();
+            raw.stream.getTracks().forEach(track => track.stop());
+            await ctx.close();
+        }
+    });
+    await testInfo.attach('measured-leveler', { body: JSON.stringify(result, null, 2), contentType: 'application/json' });
+    expect(result.mode).toBe('rnnoise');
+    expect(result.plainEnergy).toBeGreaterThan(0.01);
+    // At least +6 dB for a talker 16 dB below the fixture; never past the -1 dBFS ceiling.
+    expect(result.gain).toBeGreaterThan(2);
+    expect(result.peak).toBeLessThan(0.9);
 });

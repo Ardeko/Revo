@@ -42,9 +42,10 @@ var id2 = "@sapphi-red/web-noise-suppressor/rnnoise";
 
 // src/rnnoise/workletNode.ts
 var RnnoiseWorkletNode = class extends AudioWorkletNode {
-  constructor(context, { maxChannels, wasmBinary }) {
+  // Ardio: analyzeOnly runs RNNoise as a speech detector that passes audio through.
+  constructor(context, { maxChannels, wasmBinary, analyzeOnly = false }) {
     const workletOptions = {
-      processorOptions: { maxChannels, wasmBinary }
+      processorOptions: { maxChannels, wasmBinary, analyzeOnly }
     };
     super(context, id2, workletOptions);
   }
