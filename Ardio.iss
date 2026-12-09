@@ -24,9 +24,9 @@
 ; ============================================================================
 
 #define MyAppName "Ardio"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "2.0.0"
 #define MyAppPublisher "Ardeko Studios"
-#define MyAppURL "https://ardekostudios.com"
+#define MyAppURL "https://ardio.site"
 #define MyAppExeName "ArdioApp.exe"
 
 ; ---------------------------------------------------------------------------
@@ -115,7 +115,7 @@ ArchitecturesInstallIn64BitMode=x64compatible
 CloseApplications=force
 RestartApplications=no
 UsePreviousAppDir=yes
-UsePreviousGroup=yes
+UsePreviousGroup=no
 UsePreviousTasks=yes
 DisableDirPage=auto
 
@@ -131,6 +131,14 @@ Name: "desktopicon"; Description: "Masaüstü kısayolu oluştur"; GroupDescript
 ; yer olduğu için kopyalamadan önce temizleniyor — eski video/font/css
 ; artıkları güncellemeden güncellemeye birikmesin.
 Type: filesandordirs; Name: "{app}\wwwroot"
+
+; REVO → Ardio (2.0.0): uygulamanın adı ve exe'si değişti. Eski sürümün
+; üzerine kurulurken RevoApp.* dosyaları ve "REVO" kısayolları kalsaydı,
+; kullanıcı eski kısayoldan eski uygulamayı (eski sunucuya bağlanan) açmaya
+; devam ederdi. Kurulum klasörü (UsePreviousAppDir) aynı kalır.
+Type: files; Name: "{app}\RevoApp.*"
+Type: files; Name: "{autodesktop}\REVO.lnk"
+Type: filesandordirs; Name: "{autoprograms}\REVO"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs

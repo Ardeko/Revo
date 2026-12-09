@@ -57,3 +57,6 @@ nunit-*.xml
 node_modules/
 test-results/
 playwright-report/
+
+# Kurulum dosyaları GitHub Releases üzerinden dağıtılır
+installer/*.exe

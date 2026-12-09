@@ -27,7 +27,8 @@ using ArdioApp.Services;
 // http://127.0.0.1 bunu her zaman sağlamıyordu.
 // ============================================================================
 
-const string DefaultServerUrl = "https://ardekostudios.xyz";
+// ardekostudios.xyz aynı sunucuya bağlı kalıyor: 1.x sürümleri oraya bakar.
+const string DefaultServerUrl = "https://ardio.space";
 
 // Sunucu modu ne zaman devreye girer:
 //   • "--web" argümanı açıkça verildiğinde (Dockerfile / Render bunu kullanır)
